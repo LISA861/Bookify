@@ -1,0 +1,414 @@
+﻿@model Bookify.Models.Service
+
+@{
+    ViewData["Title"] = "Add Service";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-7 col-lg-8 col-12">
+
+        <!-- HEADER -->
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <div>
+                <h4 class="fw-bold mb-1" style="color:var(--text-main);">Add New Service</h4>
+                <p class="mb-0" style="font-size:13px; color:var(--text-muted);">
+                    Services appear on your business profile for customers to choose from
+                </p>
+            </div>
+            <a href="/Service/Index" class="svc-form-back">
+                <i class="bi bi-arrow-left me-2"></i>Back
+            </a>
+        </div>
+
+        <!-- FORM CARD -->
+        <div class="svc-form-card">
+
+            <form asp-action="Create" method="post" novalidate>
+
+                <div asp-validation-summary="ModelOnly"
+                     class="alert alert-danger mb-4 rounded-3 border-0"
+                     style="background:#FEF2F2; color:#991B1B; border-left:3px solid #EF4444 !important;"></div>
+
+                <!-- SERVICE NAME -->
+                <div class="svc-field mb-4">
+                    <label class="svc-label">
+                        <i class="bi bi-tag"></i> Service Name
+                    </label>
+                    <input asp-for="Name"
+                           class="svc-input"
+                           placeholder="e.g. Haircut & Styling" />
+                    <span asp-validation-for="Name" class="svc-error"></span>
+                </div>
+
+                <!-- DESCRIPTION -->
+                <div class="svc-field mb-4">
+                    <label class="svc-label">
+                        <i class="bi bi-file-text"></i> Description
+                    </label>
+                    <textarea asp-for="Description"
+                              class="svc-input"
+                              rows="4"
+                              placeholder="Describe what this service includes..."
+                              id="descTextarea"
+                              oninput="updateCount(this)"></textarea>
+                    <div class="d-flex justify-content-between mt-1">
+                        <span asp-validation-for="Description" class="svc-error"></span>
+                        <span class="svc-char-count" id="charCount">0 / 500</span>
+                    </div>
+                </div>
+
+                <!-- PRICE + DURATION ROW -->
+                <div class="row g-3 mb-4">
+
+                    <!-- PRICE -->
+                    <div class="col-md-6">
+                        <div class="svc-field">
+                            <label class="svc-label">
+                                <i class="bi bi-currency-exchange icon-green"></i> Price (₦)
+                            </label>
+                            <div class="svc-input-prefix-wrap">
+                                <span class="svc-prefix">₦</span>
+                                <input asp-for="Price"
+                                       class="svc-input svc-input-prefixed"
+                                       placeholder="0.00"
+                                       type="number"
+                                       min="0"
+                                       step="0.01" />
+                            </div>
+                            <span asp-validation-for="Price" class="svc-error"></span>
+                        </div>
+                    </div>
+
+                    <!-- DURATION -->
+                    <div class="col-md-6">
+                        <div class="svc-field">
+                            <label class="svc-label">
+                                <i class="bi bi-clock"></i> Duration (minutes)
+                            </label>
+                            <div class="svc-input-prefix-wrap">
+                                <input asp-for="DurationMinutes"
+                                       class="svc-input svc-input-suffixed"
+                                       placeholder="60"
+                                       type="number"
+                                       min="5"
+                                       step="5" />
+                                <span class="svc-suffix">min</span>
+                            </div>
+                            <span asp-validation-for="DurationMinutes" class="svc-error"></span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- PREVIEW CARD -->
+                <div class="svc-preview mb-4" id="previewCard">
+                    <div class="svc-preview-label">Live Preview</div>
+                    <div class="svc-preview-inner">
+                        <div class="svc-preview-icon">
+                            <i class="bi bi-scissors"></i>
+                        </div>
+                        <div class="svc-preview-info">
+                            <div class="svc-preview-name" id="previewName">Service Name</div>
+                            <div class="svc-preview-meta">
+                                <span id="previewDuration"><i class="bi bi-clock me-1"></i>— mins</span>
+                                <span id="previewPrice" style="color:#7C3AED; font-weight:800;">₦—</span>
+                            </div>
+                        </div>
+                        <span class="svc-preview-badge">Active</span>
+                    </div>
+                </div>
+
+                <!-- ACTIONS -->
+                <div class="d-flex gap-3">
+                    <button type="submit" class="svc-save-btn">
+                        <i class="bi bi-check-lg me-2"></i>Save Service
+                    </button>
+                    <a href="/Service/Index" class="svc-cancel-btn">Cancel</a>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+<style>
+    .svc-form-back {
+        display: inline-flex;
+        align-items: center;
+        padding: 9px 16px;
+        border-radius: 10px;
+        background: var(--surface, #fff);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-muted, #6B7280);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .svc-form-back:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+    .svc-form-card {
+        background: var(--surface, #fff);
+        border-radius: 20px;
+        padding: 32px;
+        border: 1px solid var(--border, #E5E7EB);
+        box-shadow: var(--shadow-md);
+    }
+
+    .svc-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 8px;
+    }
+
+        .svc-label i {
+            color: #7C3AED;
+        }
+
+    .svc-input {
+        width: 100%;
+        padding: 11px 14px;
+        border-radius: 10px;
+        border: 1.5px solid var(--border, #E5E7EB);
+        font-size: 14px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background: var(--surface-2, #FAFAFA);
+        color: var(--text-main);
+        transition: border-color 0.2s, box-shadow 0.2s;
+        resize: vertical;
+    }
+
+        .svc-input:focus {
+            border-color: #7C3AED;
+            box-shadow: 0 0 0 3px rgba(124,58,237,0.12);
+            outline: none;
+            background: var(--surface, #fff);
+        }
+
+        .svc-input::placeholder {
+            color: #9CA3AF;
+        }
+
+    /* Prefix/suffix inputs */
+    .svc-input-prefix-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .svc-prefix, .svc-suffix {
+        position: absolute;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text-muted, #9CA3AF);
+        pointer-events: none;
+    }
+
+    .svc-prefix {
+        left: 13px;
+    }
+
+    .svc-suffix {
+        right: 13px;
+    }
+
+    .svc-input-prefixed {
+        padding-left: 28px;
+    }
+
+    .svc-input-suffixed {
+        padding-right: 44px;
+    }
+
+    .svc-error {
+        font-size: 12px;
+        color: #EF4444;
+        margin-top: 4px;
+        display: block;
+    }
+
+    .svc-char-count {
+        font-size: 11px;
+        color: var(--text-muted, #9CA3AF);
+        font-weight: 600;
+    }
+
+    /* Preview */
+    .svc-preview {
+        background: var(--surface-2, #F8F9FC);
+        border: 1.5px dashed var(--border, #D1D5DB);
+        border-radius: 14px;
+        padding: 16px;
+    }
+
+    .svc-preview-label {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-muted, #9CA3AF);
+        margin-bottom: 12px;
+    }
+
+    .svc-preview-inner {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .svc-preview-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: #EDE9FE;
+        color: #7C3AED;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .svc-preview-name {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+        margin-bottom: 3px;
+    }
+
+    .svc-preview-meta {
+        display: flex;
+        gap: 12px;
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+    }
+
+    .svc-preview-badge {
+        margin-left: auto;
+        background: #F0FDF4;
+        color: #16A34A;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 20px;
+        flex-shrink: 0;
+    }
+
+    /* Buttons */
+    .svc-save-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 28px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        transition: all 0.2s;
+        box-shadow: 0 4px 14px rgba(124,58,237,0.35);
+    }
+
+        .svc-save-btn:hover {
+            transform: translateY(-1px);
+            opacity: .9;
+        }
+
+    .svc-cancel-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 20px;
+        border-radius: 12px;
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-muted, #6B7280);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .svc-cancel-btn:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+    body.dark-mode .svc-form-card {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .svc-input {
+        background: #161C2D;
+        border-color: #2D3748;
+        color: #F1F5F9;
+    }
+
+        body.dark-mode .svc-input:focus {
+            background: #1E2435;
+        }
+
+    body.dark-mode .svc-preview {
+        background: #161C2D;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .svc-form-back, body.dark-mode .svc-cancel-btn {
+        background: #1E2435;
+        border-color: #2D3748;
+        color: #94A3B8;
+    }
+</style>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // =====================================================
+        // LIVE PREVIEW
+        // =====================================================
+        const nameInput     = document.querySelector('input[name="Name"]');
+        const priceInput    = document.querySelector('input[name="Price"]');
+        const durationInput = document.querySelector('input[name="DurationMinutes"]');
+
+        function updatePreview() {
+            const name     = nameInput?.value.trim()     || 'Service Name';
+            const price    = priceInput?.value            || '—';
+            const duration = durationInput?.value         || '—';
+
+            document.getElementById('previewName').textContent     = name;
+            document.getElementById('previewPrice').textContent    = '₦' + (price !== '—' ? Number(price).toLocaleString('en-NG') : '—');
+            document.getElementById('previewDuration').innerHTML   = `<i class="bi bi-clock me-1"></i>${duration} mins`;
+        }
+
+        nameInput?.addEventListener('input', updatePreview);
+        priceInput?.addEventListener('input', updatePreview);
+        durationInput?.addEventListener('input', updatePreview);
+
+        // =====================================================
+        // CHAR COUNT
+        // =====================================================
+        function updateCount(el) {
+            const count = el.value.length;
+            const span  = document.getElementById('charCount');
+            if (span) {
+                span.textContent = count + ' / 500';
+                span.style.color = count > 480 ? '#EF4444' : count > 400 ? '#F59E0B' : '#9CA3AF';
+            }
+        }
+    </script>
+}

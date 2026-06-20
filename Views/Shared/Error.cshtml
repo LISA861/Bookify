@@ -1,0 +1,137 @@
+﻿@model Bookify.Models.ErrorViewModel
+@{
+    ViewData["Title"] = "Something went wrong";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center py-5">
+    <div class="col-lg-6 col-md-8 text-center">
+
+        <!-- ICON -->
+        <div class="mb-4">
+            <div class="error-icon mx-auto">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+        </div>
+
+        <!-- HEADING -->
+        <h1 class="fw-bold mb-2" style="font-size: 2rem; color: var(--text-main);">
+            Something went wrong
+        </h1>
+        <p class="mb-4" style="color: var(--text-muted); font-size: 1rem;">
+            An unexpected error occurred while processing your request.
+            Please try again or contact support if the problem persists.
+        </p>
+
+        <!-- REQUEST ID -->
+        @if (Model.ShowRequestId)
+        {
+            <div class="request-id-box mb-4">
+                <span class="label">Request ID</span>
+                <code>@Model.RequestId</code>
+            </div>
+        }
+
+        <!-- ACTIONS -->
+        <div class="d-flex gap-3 justify-content-center flex-wrap">
+            <a href="javascript:history.back()"
+               class="btn btn-outline-secondary rounded-3 px-4 py-2">
+                <i class="bi bi-arrow-left me-2"></i>Go Back
+            </a>
+
+            <a href="/Home/Index"
+               class="btn rounded-3 px-4 py-2 text-white"
+               style="background: var(--accent);">
+                <i class="bi bi-house icon-purple me-2"></i>Back to Home
+            </a>
+        </div>
+
+        <!-- DEV NOTE (only show in dev) -->
+        @if (System.Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development")
+        {
+            <div class="dev-note mt-5 text-start">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="bi bi-code-slash text-warning"></i>
+                    <strong style="color: var(--text-main);">Development Mode</strong>
+                </div>
+                <p style="color: var(--text-muted); font-size: 13px; margin: 0;">
+                    To see detailed error information, make sure
+                    <code>ASPNETCORE_ENVIRONMENT</code> is set to
+                    <code>Development</code> and the exception handler middleware
+                    is configured. Do not enable Development mode in production.
+                </p>
+            </div>
+        }
+
+    </div>
+</div>
+
+<style>
+    .error-icon {
+        width: 90px;
+        height: 90px;
+        border-radius: 50%;
+        background: #FEF2F2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        color: #EF4444;
+        animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    .request-id-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--surface-2, #F8F7FF);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 10px;
+        padding: 10px 18px;
+        font-size: 13px;
+    }
+
+        .request-id-box .label {
+            color: var(--text-muted, #6B7280);
+            font-weight: 600;
+        }
+
+        .request-id-box code {
+            color: var(--accent, #7C3AED);
+            font-size: 13px;
+        }
+
+    .dev-note {
+        background: #FFFBEB;
+        border: 1px solid #FDE68A;
+        border-radius: 12px;
+        padding: 18px 22px;
+    }
+
+    body.dark-mode .error-icon {
+        background: #7F1D1D;
+        color: #FCA5A5;
+    }
+
+    body.dark-mode .dev-note {
+        background: #292524;
+        border-color: #78350F;
+    }
+
+        body.dark-mode .dev-note p,
+        body.dark-mode .dev-note strong {
+            color: #D6D3D1;
+        }
+
+    @@keyframes popIn {
+        from {
+            transform: scale(0.5);
+            opacity: 0;
+        }
+
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+</style>

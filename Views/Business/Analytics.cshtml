@@ -1,0 +1,717 @@
+﻿@{
+    ViewData["Title"] = "Analytics";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    int total = ViewBag.TotalAppointments ?? 0;
+    int completed = ViewBag.Completed ?? 0;
+    int cancelled = ViewBag.Cancelled ?? 0;
+    int customers = ViewBag.TotalCustomers ?? 0;
+    decimal revenue = ViewBag.Revenue ?? 0m;
+    string mostBookedDay = ViewBag.MostBookedDay ?? "—";
+    int booked = total - completed - cancelled;
+
+    double completionRate = total > 0 ? Math.Round((double)completed / total * 100, 1) : 0;
+    double cancelRate = total > 0 ? Math.Round((double)cancelled / total * 100, 1) : 0;
+    double bookingRate = total > 0 ? Math.Round((double)booked / total * 100, 1) : 0;
+}
+
+<!-- ============================================================
+     HEADER
+============================================================ -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h4 class="fw-bold mb-1" style="color:var(--text-main);">Analytics</h4>
+        <p class="mb-0" style="font-size:13px; color:var(--text-muted);">
+            Monitor your performance, revenue, and customer activity
+        </p>
+    </div>
+    <a href="/Business/Dashboard" class="an-back-btn">
+        <i class="bi bi-arrow-left me-2"></i>Dashboard
+    </a>
+</div>
+
+<!-- ============================================================
+     KPI STATS ROW
+============================================================ -->
+<div class="an-stats mb-4">
+
+    <div class="an-stat">
+        <div class="an-stat-icon" style="background:#EDE9FE; color:#7C3AED;">
+            <i class="bi bi-calendar3 icon-purple icon-purple"></i>
+        </div>
+        <div class="an-stat-body">
+            <div class="an-stat-value">@total</div>
+            <div class="an-stat-label">Total Appointments</div>
+        </div>
+        <div class="an-stat-sub">All time</div>
+    </div>
+
+    <div class="an-stat">
+        <div class="an-stat-icon" style="background:#F0FDF4; color:#16A34A;">
+            <i class="bi bi-check-circle"></i>
+        </div>
+        <div class="an-stat-body">
+            <div class="an-stat-value" style="color:#16A34A;">@completed</div>
+            <div class="an-stat-label">Completed</div>
+        </div>
+        <div class="an-stat-sub">@completionRate%</div>
+    </div>
+
+    <div class="an-stat">
+        <div class="an-stat-icon" style="background:#FEF2F2; color:#DC2626;">
+            <i class="bi bi-x-circle"></i>
+        </div>
+        <div class="an-stat-body">
+            <div class="an-stat-value" style="color:#DC2626;">@cancelled</div>
+            <div class="an-stat-label">Cancelled</div>
+        </div>
+        <div class="an-stat-sub">@cancelRate%</div>
+    </div>
+
+    <div class="an-stat">
+        <div class="an-stat-icon" style="background:#FFF7ED; color:#EA580C;">
+            <i class="bi bi-people"></i>
+        </div>
+        <div class="an-stat-body">
+            <div class="an-stat-value">@customers</div>
+            <div class="an-stat-label">Unique Customers</div>
+        </div>
+        <div class="an-stat-sub">All time</div>
+    </div>
+
+    <div class="an-stat an-stat-revenue">
+        <div class="an-stat-icon" style="background:rgba(255,255,255,0.2); color:#fff;">
+            <i class="bi bi-currency-exchange icon-green"></i>
+        </div>
+        <div class="an-stat-body">
+            <div class="an-stat-value" style="color:#fff;">₦@revenue.ToString("N0")</div>
+            <div class="an-stat-label" style="color:rgba(255,255,255,0.75);">Total Revenue</div>
+        </div>
+        <div class="an-stat-sub" style="color:rgba(25,55,25,0.6);">Earned</div>
+    </div>
+
+</div>
+
+<!-- ============================================================
+     SECOND ROW — CHARTS + PERFORMANCE
+============================================================ -->
+<div class="row g-4 mb-4">
+
+    <!-- DOUGHNUT CHART -->
+    <div class="col-lg-4">
+        <div class="an-card h-100">
+            <div class="an-card-header">
+                <div>
+                    <h6 class="an-card-title">Appointment Breakdown</h6>
+                    <p class="an-card-sub">Completed vs Cancelled vs Active</p>
+                </div>
+            </div>
+
+            @if (total == 0)
+            {
+                <div class="an-empty">
+                    <i class="bi bi-pie-chart fs-2 mb-2"></i>
+                    <p>No data yet</p>
+                </div>
+            }
+            else
+            {
+                <div class="chart-wrap">
+                    <canvas id="doughnutChart"></canvas>
+                </div>
+
+                <!-- LEGEND -->
+                <div class="chart-legend">
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background:#16A34A;"></span>
+                        Completed <strong>@completed</strong>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background:#3B82F6;"></span>
+                        Active <strong>@booked</strong>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background:#EF4444;"></span>
+                        Cancelled <strong>@cancelled</strong>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- PERFORMANCE -->
+    <div class="col-lg-4">
+        <div class="an-card h-100">
+            <div class="an-card-header">
+                <div>
+                    <h6 class="an-card-title">Performance Metrics</h6>
+                    <p class="an-card-sub">Rates and key indicators</p>
+                </div>
+                <i class="bi bi-speedometer2 an-card-icon"></i>
+            </div>
+
+            <!-- COMPLETION RATE -->
+            <div class="perf-metric">
+                <div class="perf-metric-header">
+                    <span>Completion Rate</span>
+                    <span class="perf-pct text-success">@completionRate%</span>
+                </div>
+                <div class="perf-bar-track">
+                    <div class="perf-bar"
+                         style="width:@completionRate%; background:#16A34A;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- CANCEL RATE -->
+            <div class="perf-metric">
+                <div class="perf-metric-header">
+                    <span>Cancellation Rate</span>
+                    <span class="perf-pct text-danger">@cancelRate%</span>
+                </div>
+                <div class="perf-bar-track">
+                    <div class="perf-bar"
+                         style="width:@cancelRate%; background:#EF4444;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACTIVE RATE -->
+            <div class="perf-metric">
+                <div class="perf-metric-header">
+                    <span>Active Bookings</span>
+                    <span class="perf-pct" style="color:#3B82F6;">@bookingRate%</span>
+                </div>
+                <div class="perf-bar-track">
+                    <div class="perf-bar"
+                         style="width:@bookingRate%; background:#3B82F6;">
+                    </div>
+                </div>
+            </div>
+
+            <div class="perf-divider"></div>
+
+            <!-- BEST DAY -->
+            <div class="best-day-box">
+                <div class="best-day-label"><i class="bi bi-trophy-fill icon-gold"></i> Most Booked Day</div>
+                <div class="best-day-value">@mostBookedDay</div>
+            </div>
+
+            <!-- AVG PER CUSTOMER -->
+            @if (customers > 0)
+            {
+                <div class="best-day-box mt-3">
+                    <div class="best-day-label"><i class="bi bi-person-fill icon-cyan"></i> Avg. Appointments / Customer</div>
+                    <div class="best-day-value">
+                        @((total / (double)customers).ToString("0.0"))
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- BAR CHART -->
+    <div class="col-lg-4">
+        <div class="an-card h-100">
+            <div class="an-card-header">
+                <div>
+                    <h6 class="an-card-title">Status Overview</h6>
+                    <p class="an-card-sub">Appointment counts by status</p>
+                </div>
+                <i class="bi bi-bar-chart an-card-icon"></i>
+            </div>
+
+            @if (total == 0)
+            {
+                <div class="an-empty">
+                    <i class="bi bi-bar-chart fs-2 mb-2"></i>
+                    <p>No data yet</p>
+                </div>
+            }
+            else
+            {
+                <div class="chart-wrap">
+                    <canvas id="barChart"></canvas>
+                </div>
+            }
+        </div>
+    </div>
+
+</div>
+
+<!-- ============================================================
+     SUMMARY TABLE
+============================================================ -->
+<div class="an-card">
+    <div class="an-card-header">
+        <div>
+            <h6 class="an-card-title">Summary at a Glance</h6>
+            <p class="an-card-sub">All key metrics in one place</p>
+        </div>
+        <i class="bi bi-table an-card-icon"></i>
+    </div>
+
+    <div class="summary-grid">
+
+        <div class="summary-item">
+            <div class="summary-icon" style="background:#EDE9FE; color:#7C3AED;">
+                <i class="bi bi-calendar3 icon-purple icon-purple"></i>
+            </div>
+            <div class="summary-label">Total Appointments</div>
+            <div class="summary-value">@total</div>
+        </div>
+
+        <div class="summary-item">
+            <div class="summary-icon" style="background:#F0FDF4; color:#16A34A;">
+                <i class="bi bi-check-circle-fill icon-green"></i>
+            </div>
+            <div class="summary-label">Completed</div>
+            <div class="summary-value" style="color:#16A34A;">@completed</div>
+        </div>
+
+        <div class="summary-item">
+            <div class="summary-icon" style="background:#FEF2F2; color:#DC2626;">
+                <i class="bi bi-x-circle-fill icon-red"></i>
+            </div>
+            <div class="summary-label">Cancelled</div>
+            <div class="summary-value" style="color:#DC2626;">@cancelled</div>
+        </div>
+
+        <div class="summary-item">
+            <div class="summary-icon" style="background:#EFF6FF; color:#2563EB;">
+                <i class="bi bi-clock-history"></i>
+            </div>
+            <div class="summary-label">Active / Upcoming</div>
+            <div class="summary-value" style="color:#2563EB;">@booked</div>
+        </div>
+
+        <div class="summary-item">
+            <div class="summary-icon" style="background:#FFF7ED; color:#EA580C;">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <div class="summary-label">Unique Customers</div>
+            <div class="summary-value">@customers</div>
+        </div>
+
+        <div class="summary-item">
+            <div class="summary-icon" style="background:linear-gradient(135deg,#7C3AED,#06B6D4); color:#fff;">
+                <i class="bi bi-currency-exchange icon-green"></i>
+            </div>
+            <div class="summary-label">Total Revenue</div>
+            <div class="summary-value" style="color:#7C3AED;">₦@revenue.ToString("N0")</div>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    /* ============================================================
+           BACK BUTTON
+        ============================================================ */
+    .an-back-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 18px;
+        border-radius: 12px;
+        background: var(--surface, #fff);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-muted, #6B7280);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .an-back-btn:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+    /* ============================================================
+           STATS ROW
+        ============================================================ */
+    .an-stats {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 12px;
+    }
+
+    .an-stat {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 16px;
+        padding: 18px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-shadow: var(--shadow-sm);
+        transition: transform 0.2s;
+        position: relative;
+    }
+
+        .an-stat:hover {
+            transform: translateY(-2px);
+        }
+
+    .an-stat-revenue {
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        border-color: transparent;
+        box-shadow: 0 6px 20px rgba(124,58,237,0.3);
+    }
+
+    .an-stat-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .an-stat-value {
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        line-height: 1;
+    }
+
+    .an-stat-label {
+        font-size: 11px;
+        color: var(--text-muted, #6B7280);
+        margin-top: 3px;
+    }
+
+    .an-stat-sub {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-muted, #9CA3AF);
+        background: var(--surface-2, #F8F9FC);
+        padding: 2px 8px;
+        border-radius: 20px;
+        border: 1px solid var(--border, #E5E7EB);
+    }
+
+    /* ============================================================
+           AN CARD
+        ============================================================ */
+    .an-card {
+        background: var(--surface, #fff);
+        border-radius: 18px;
+        padding: 24px;
+        border: 1px solid var(--border, #E5E7EB);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .an-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 22px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border, #E5E7EB);
+    }
+
+    .an-card-title {
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        margin-bottom: 2px;
+    }
+
+    .an-card-sub {
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+        margin: 0;
+    }
+
+    .an-card-icon {
+        font-size: 1.2rem;
+        color: #7C3AED;
+        opacity: 0.45;
+    }
+
+    /* ============================================================
+           CHARTS
+        ============================================================ */
+    .chart-wrap {
+        position: relative;
+        height: 220px;
+        margin-bottom: 16px;
+    }
+
+    .chart-legend {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--text-muted, #6B7280);
+    }
+
+    .legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .legend-item strong {
+        margin-left: auto;
+        color: var(--text-main, #111827);
+        font-weight: 700;
+    }
+
+    /* ============================================================
+           PERFORMANCE
+        ============================================================ */
+    .perf-metric {
+        margin-bottom: 18px;
+    }
+
+    .perf-metric-header {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 8px;
+    }
+
+    .perf-pct {
+        font-weight: 800;
+    }
+
+    .perf-bar-track {
+        height: 8px;
+        background: var(--surface-2, #F3F4F6);
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .perf-bar {
+        height: 100%;
+        border-radius: 20px;
+        transition: width 1s ease;
+    }
+
+    .perf-divider {
+        height: 1px;
+        background: var(--border, #E5E7EB);
+        margin: 20px 0;
+    }
+
+    .best-day-box {
+        background: var(--surface-2, #F8F9FC);
+        border-radius: 12px;
+        padding: 14px 16px;
+        border: 1px solid var(--border, #E5E7EB);
+    }
+
+    .best-day-label {
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 4px;
+        font-weight: 600;
+    }
+
+    .best-day-value {
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+    }
+
+    /* Empty */
+    .an-empty {
+        text-align: center;
+        padding: 40px 20px;
+        color: var(--text-muted, #9CA3AF);
+        font-size: 14px;
+    }
+
+    /* ============================================================
+           SUMMARY GRID
+        ============================================================ */
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 14px;
+    }
+
+    .summary-item {
+        text-align: center;
+        padding: 18px 10px;
+        background: var(--surface-2, #F8F9FC);
+        border-radius: 14px;
+        border: 1px solid var(--border, #E5E7EB);
+    }
+
+    .summary-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        margin: 0 auto 10px;
+    }
+
+    .summary-label {
+        font-size: 11px;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 6px;
+        font-weight: 600;
+    }
+
+    .summary-value {
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+    }
+
+    /* ============================================================
+           DARK MODE
+        ============================================================ */
+    body.dark-mode .an-stat,
+    body.dark-mode .an-card,
+    body.dark-mode .summary-item,
+    body.dark-mode .best-day-box,
+    body.dark-mode .an-back-btn {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .an-stat-sub {
+        background: #161C2D;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .perf-bar-track {
+        background: #2D3748;
+    }
+
+    body.dark-mode .an-stat-revenue {
+        background: linear-gradient(135deg, #5B21B6, #4C1D95);
+    }
+
+    @@media (max-width: 1200px) {
+        .an-stats {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .summary-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .an-stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .summary-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        // =====================================================
+        // DOUGHNUT CHART
+        // =====================================================
+        const isDark = document.body.classList.contains('dark-mode');
+        const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+        const labelColor = isDark ? '#94A3B8' : '#6B7280';
+
+        const doughnutCtx = document.getElementById('doughnutChart');
+        if (doughnutCtx) {
+            new Chart(doughnutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Completed', 'Active', 'Cancelled'],
+                    datasets: [{
+                        data: [@completed, @booked, @cancelled],
+                        backgroundColor: ['#16A34A', '#3B82F6', '#EF4444'],
+                        borderWidth: 0,
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ` ${ctx.label}: ${ctx.parsed}`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // =====================================================
+        // BAR CHART
+        // =====================================================
+        const barCtx = document.getElementById('barChart');
+        if (barCtx) {
+            new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Total', 'Completed', 'Active', 'Cancelled'],
+                    datasets: [{
+                        label: 'Appointments',
+                        data: [@total, @completed, @booked, @cancelled],
+                        backgroundColor: [
+                            'rgba(124,58,237,0.8)',
+                            'rgba(22,163,74,0.8)',
+                            'rgba(37,99,235,0.8)',
+                            'rgba(239,68,68,0.8)'
+                        ],
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                color: labelColor,
+                                font: { size: 11 }
+                            },
+                            grid: { color: gridColor }
+                        },
+                        x: {
+                            ticks: {
+                                color: labelColor,
+                                font: { size: 11 }
+                            },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+}

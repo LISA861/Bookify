@@ -1,0 +1,667 @@
+﻿@model List<Bookify.Models.BusinessHour>
+
+@{
+    ViewData["Title"] = "Working Hours";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    string[] days = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
+    string[] dayIcons = { "bi-sunrise", "bi-briefcase", "bi-briefcase", "bi-briefcase", "bi-briefcase", "bi-briefcase", "bi-cup-straw" };
+    string[] dayIconColors = { "icon-orange", "icon-blue", "icon-blue", "icon-blue", "icon-blue", "icon-blue", "icon-purple" };
+
+    int openDays = Model.Count(h => h.IsOpen);
+}
+
+<!-- ============================================================
+     HEADER
+============================================================ -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h4 class="fw-bold mb-1" style="color:var(--text-main);">Working Hours</h4>
+        <p class="mb-0" style="font-size:13px; color:var(--text-muted);">
+            Set the days and times your business is open for bookings
+        </p>
+    </div>
+    <a href="/Business/Dashboard" class="sh-back-btn">
+        <i class="bi bi-arrow-left me-2"></i>Dashboard
+    </a>
+</div>
+
+<!-- ============================================================
+     INFO BANNER
+============================================================ -->
+<div class="sh-info-banner mb-4">
+    <i class="bi bi-info-circle-fill me-2 flex-shrink-0"></i>
+    <span>
+        Customers can only book on days marked as <strong>Open</strong>.
+        After saving, use <a href="/Business/GenerateWeeklySlots" class="sh-info-link">Auto Generate</a>
+        to fill your schedule with time slots based on these hours.
+    </span>
+</div>
+
+<div class="row g-4">
+
+    <!-- ============================================================
+         LEFT — FORM
+    ============================================================ -->
+    <div class="col-lg-8">
+        <div class="sh-card">
+
+            <form asp-action="SetHours" method="post">
+
+                @for (int i = 0; i < 7; i++)
+                {
+                    var existing = Model.FirstOrDefault(x => x.DayOfWeek == i);
+                    bool isOpen = existing?.IsOpen == true;
+                    bool isWeekend = i == 0 || i == 6;
+
+                    <div class="sh-day-row @(isWeekend ? "day-weekend" : "") @(isOpen ? "day-open" : "")"
+                         id="dayRow-@i">
+
+                        <!-- DAY TOGGLE -->
+                        <div class="sh-day-left">
+                            <span class="sh-day-emoji"><i class="bi @dayIcons[i] @dayIconColors[i]"></i></span>                            <div>
+                                <div class="sh-day-name">@days[i]</div>
+                                <div class="sh-day-sub" id="daySub-@i">
+                                    @if (isOpen && existing != null)
+                                    {
+                                        <span>@existing.StartTime.ToString("hh:mm tt") – @existing.EndTime.ToString("hh:mm tt")</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Closed</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TOGGLE SWITCH -->
+                        <label class="sh-toggle" for="toggle-@i">
+                            <input type="hidden" name="hours[@i].DayOfWeek" value="@i" />
+                            <input type="checkbox"
+                                   name="hours[@i].IsOpen"
+                                   value="true"
+                                   id="toggle-@i"
+                                   class="sh-toggle-input"
+                                   data-day="@i"
+                                   @(isOpen ? "checked" : "")
+                                   onchange="toggleDay(@i, this.checked)" />
+                            <span class="sh-toggle-track">
+                                <span class="sh-toggle-thumb"></span>
+                            </span>
+                            <span class="sh-toggle-label" id="toggleLabel-@i">
+                                @(isOpen ? "Open" : "Closed")
+                            </span>
+                        </label>
+
+                        <!-- TIME INPUTS -->
+                        <div class="sh-times" id="times-@i"
+                             style="@(!isOpen ? "display:none;" : "")">
+
+                            <div class="sh-time-field">
+                                <label class="sh-time-label">Opens</label>
+                                <input type="time"
+                                       class="sh-time-input"
+                                       name="hours[@i].StartTime"
+                                       id="start-@i"
+                                       value="@(existing?.StartTime.ToString("HH:mm") ?? "09:00")"
+                                       onchange="updateSub(@i)" />
+                            </div>
+
+                            <span class="sh-time-sep">→</span>
+
+                            <div class="sh-time-field">
+                                <label class="sh-time-label">Closes</label>
+                                <input type="time"
+                                       class="sh-time-input"
+                                       name="hours[@i].EndTime"
+                                       id="end-@i"
+                                       value="@(existing?.EndTime.ToString("HH:mm") ?? "17:00")"
+                                       onchange="updateSub(@i)" />
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    @if (i < 6)
+                    {
+                        <div class="sh-divider"></div>
+                    }
+                }
+
+                <div class="sh-form-footer">
+                    <button type="submit" class="sh-save-btn">
+                        <i class="bi bi-check-lg me-2"></i>Save Working Hours
+                    </button>
+                    <a href="/Business/Dashboard" class="sh-cancel-btn">Cancel</a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+    <!-- ============================================================
+         RIGHT — SUMMARY SIDEBAR
+    ============================================================ -->
+    <div class="col-lg-4">
+        <div class="sh-sidebar">
+
+            <!-- OPEN DAYS SUMMARY -->
+            <div class="sh-sidebar-card mb-3">
+                <h6 class="sh-sidebar-title">Schedule Overview</h6>
+
+                <div class="sh-overview-stat">
+                    <span>Open days</span>
+                    <span id="openDayCount" class="sh-overview-value">@openDays / 7</span>
+                </div>
+                <div class="sh-overview-bar">
+                    <div class="sh-overview-fill" id="overviewFill"
+                         style="width:@(openDays * 100 / 7)%"></div>
+                </div>
+
+                <div class="sh-day-pills" id="dayPills">
+                    @for (int i = 0; i < 7; i++)
+                    {
+                        var h = Model.FirstOrDefault(x => x.DayOfWeek == i);
+                        bool open = h?.IsOpen == true;
+                        <span class="sh-day-pill @(open ? "pill-open" : "pill-closed")"
+                              id="pill-@i">
+                            @days[i].Substring(0, 3)
+                        </span>
+                    }
+                </div>
+            </div>
+
+            <!-- TIPS -->
+            <div class="sh-sidebar-card">
+                <h6 class="sh-sidebar-title">💡 Tips</h6>
+                <div class="sh-tip">
+                    <i class="bi bi-lightning-charge text-warning me-2"></i>
+                    After saving, generate slots automatically from
+                    <a href="/Business/GenerateWeeklySlots" class="sh-tip-link">Manage Slots</a>.
+                </div>
+                <div class="sh-tip mt-3">
+                    <i class="bi bi-clock text-primary me-2"></i>
+                    Slots are created every 60 minutes between your open and close times.
+                </div>
+                <div class="sh-tip mt-3">
+                    <i class="bi bi-calendar-x text-danger me-2"></i>
+                    Days marked Closed will be disabled in the booking calendar.
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<style>
+    /* ============================================================
+           BACK BTN
+        ============================================================ */
+    .sh-back-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 18px;
+        border-radius: 12px;
+        background: var(--surface, #fff);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-muted, #6B7280);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .sh-back-btn:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+    /* ============================================================
+           INFO BANNER
+        ============================================================ */
+    .sh-info-banner {
+        display: flex;
+        align-items: flex-start;
+        gap: 4px;
+        background: #EFF6FF;
+        border: 1px solid #BFDBFE;
+        border-left: 3px solid #3B82F6;
+        border-radius: 12px;
+        padding: 14px 18px;
+        font-size: 13px;
+        color: #1E40AF;
+        line-height: 1.55;
+    }
+
+    .sh-info-link {
+        color: #2563EB;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+        .sh-info-link:hover {
+            text-decoration: underline;
+        }
+
+    /* ============================================================
+           FORM CARD
+        ============================================================ */
+    .sh-card {
+        background: var(--surface, #fff);
+        border-radius: 20px;
+        padding: 8px 0;
+        border: 1px solid var(--border, #E5E7EB);
+        box-shadow: var(--shadow-sm);
+        overflow: hidden;
+    }
+
+    /* ============================================================
+           DAY ROW
+        ============================================================ */
+    .sh-day-row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 18px 24px;
+        transition: background 0.2s;
+        flex-wrap: wrap;
+    }
+
+        .sh-day-row.day-open {
+            background: rgba(124,58,237,0.02);
+        }
+
+    .sh-divider {
+        height: 1px;
+        background: var(--border, #E5E7EB);
+        margin: 0 24px;
+    }
+
+    /* Left */
+    .sh-day-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 140px;
+    }
+
+    .sh-day-emoji {
+        font-size: 1.3rem;
+    }
+
+    .sh-day-name {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+    }
+
+    .sh-day-sub {
+        font-size: 11px;
+        color: var(--text-muted, #9CA3AF);
+        margin-top: 2px;
+    }
+
+    /* Toggle */
+    .sh-toggle {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .sh-toggle-input {
+        display: none;
+    }
+
+    .sh-toggle-track {
+        width: 42px;
+        height: 24px;
+        border-radius: 12px;
+        background: #D1D5DB;
+        position: relative;
+        transition: background 0.25s;
+        flex-shrink: 0;
+    }
+
+    .sh-toggle-input:checked + .sh-toggle-track {
+        background: #7C3AED;
+    }
+
+    .sh-toggle-thumb {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+        transition: transform 0.25s;
+    }
+
+    .sh-toggle-input:checked + .sh-toggle-track .sh-toggle-thumb {
+        transform: translateX(18px);
+    }
+
+    .sh-toggle-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-muted, #9CA3AF);
+        min-width: 44px;
+    }
+
+    .sh-toggle-input:checked ~ .sh-toggle-label {
+        color: #7C3AED;
+    }
+
+    /* Time inputs */
+    .sh-times {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-left: auto;
+        flex-wrap: wrap;
+    }
+
+    .sh-time-field {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .sh-time-label {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-muted, #9CA3AF);
+    }
+
+    .sh-time-input {
+        padding: 8px 12px;
+        border-radius: 10px;
+        border: 1.5px solid var(--border, #E5E7EB);
+        font-size: 13px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background: var(--surface-2, #FAFAFA);
+        color: var(--text-main);
+        transition: border-color 0.2s;
+        width: 120px;
+    }
+
+        .sh-time-input:focus {
+            border-color: #7C3AED;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(124,58,237,0.1);
+        }
+
+    .sh-time-sep {
+        font-size: 14px;
+        color: var(--text-muted, #9CA3AF);
+        margin-top: 18px;
+    }
+
+    /* Form footer */
+    .sh-form-footer {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 20px 24px;
+        border-top: 1px solid var(--border, #E5E7EB);
+        margin-top: 8px;
+    }
+
+    .sh-save-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 28px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        transition: all 0.2s;
+        box-shadow: 0 4px 14px rgba(124,58,237,0.35);
+    }
+
+        .sh-save-btn:hover {
+            transform: translateY(-1px);
+            opacity: .9;
+        }
+
+    .sh-cancel-btn {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-muted, #6B7280);
+        text-decoration: none;
+    }
+
+        .sh-cancel-btn:hover {
+            color: var(--text-main);
+        }
+
+    /* ============================================================
+           SIDEBAR
+        ============================================================ */
+    .sh-sidebar {
+        position: sticky;
+        top: 90px;
+    }
+
+    .sh-sidebar-card {
+        background: var(--surface, #fff);
+        border-radius: 16px;
+        padding: 20px;
+        border: 1px solid var(--border, #E5E7EB);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .sh-sidebar-title {
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border, #E5E7EB);
+    }
+
+    .sh-overview-stat {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 8px;
+    }
+
+    .sh-overview-value {
+        font-weight: 800;
+        color: #7C3AED;
+    }
+
+    .sh-overview-bar {
+        height: 8px;
+        background: var(--surface-2, #F3F4F6);
+        border-radius: 20px;
+        overflow: hidden;
+        margin-bottom: 16px;
+    }
+
+    .sh-overview-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #7C3AED, #06B6D4);
+        border-radius: 20px;
+        transition: width 0.4s ease;
+    }
+
+    .sh-day-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .sh-day-pill {
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        transition: all 0.2s;
+    }
+
+    .pill-open {
+        background: #EDE9FE;
+        color: #7C3AED;
+    }
+
+    .pill-closed {
+        background: var(--surface-2, #F3F4F6);
+        color: var(--text-muted, #9CA3AF);
+    }
+
+    .sh-tip {
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+        line-height: 1.6;
+        display: flex;
+        align-items: flex-start;
+    }
+
+    .sh-tip-link {
+        color: #7C3AED;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+        .sh-tip-link:hover {
+            text-decoration: underline;
+        }
+
+    /* ============================================================
+           DARK MODE
+        ============================================================ */
+    body.dark-mode .sh-card,
+    body.dark-mode .sh-sidebar-card {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .sh-day-row.day-open {
+        background: rgba(124,58,237,0.05);
+    }
+
+    body.dark-mode .sh-divider {
+        background: #2D3748;
+    }
+
+    body.dark-mode .sh-time-input {
+        background: #161C2D;
+        border-color: #2D3748;
+        color: #F1F5F9;
+    }
+
+    body.dark-mode .sh-info-banner {
+        background: #1E3A5F;
+        border-color: #1D4ED8;
+        color: #93C5FD;
+    }
+
+    body.dark-mode .sh-back-btn,
+    body.dark-mode .sh-overview-bar {
+        background: #161C2D;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .pill-closed {
+        background: #2D3748;
+        color: #64748B;
+    }
+
+    @@media (max-width: 576px) {
+        .sh-day-row {
+            gap: 12px;
+        }
+
+        .sh-times {
+            margin-left: 0;
+            width: 100%;
+        }
+
+        .sh-time-input {
+            width: 100%;
+        }
+    }
+</style>
+
+@section Scripts {
+    <script>
+        // =====================================================
+        // TOGGLE DAY OPEN/CLOSE
+        // =====================================================
+        function toggleDay(dayIndex, isOpen) {
+            const times = document.getElementById('times-' + dayIndex);
+            const label = document.getElementById('toggleLabel-' + dayIndex);
+            const row   = document.getElementById('dayRow-' + dayIndex);
+            const pill  = document.getElementById('pill-' + dayIndex);
+            const sub   = document.getElementById('daySub-' + dayIndex);
+
+            times.style.display = isOpen ? 'flex' : 'none';
+            label.textContent   = isOpen ? 'Open' : 'Closed';
+
+            row.classList.toggle('day-open', isOpen);
+            pill.className = 'sh-day-pill ' + (isOpen ? 'pill-open' : 'pill-closed');
+
+            if (!isOpen) sub.textContent = 'Closed';
+            else updateSub(dayIndex);
+
+            updateOverview();
+        }
+
+        // =====================================================
+        // UPDATE SUBTITLE WITH HOURS
+        // =====================================================
+        function updateSub(dayIndex) {
+            const start = document.getElementById('start-' + dayIndex)?.value;
+            const end   = document.getElementById('end-' + dayIndex)?.value;
+            const sub   = document.getElementById('daySub-' + dayIndex);
+
+            if (!sub) return;
+
+            if (start && end) {
+                sub.textContent = formatTime(start) + ' – ' + formatTime(end);
+            }
+        }
+
+        function formatTime(val) {
+            if (!val) return '';
+            const [h, m] = val.split(':');
+            const hour   = parseInt(h);
+            const ampm   = hour >= 12 ? 'PM' : 'AM';
+            const hour12 = hour % 12 || 12;
+            return `${hour12}:${m} ${ampm}`;
+        }
+
+        // =====================================================
+        // UPDATE OVERVIEW BAR + COUNT
+        // =====================================================
+        function updateOverview() {
+            const checkboxes = document.querySelectorAll('.sh-toggle-input');
+            let openCount = 0;
+
+            checkboxes.forEach(cb => {
+                if (cb.checked) openCount++;
+            });
+
+            const countEl = document.getElementById('openDayCount');
+            const fillEl  = document.getElementById('overviewFill');
+
+            if (countEl) countEl.textContent = openCount + ' / 7';
+            if (fillEl)  fillEl.style.width  = (openCount / 7 * 100) + '%';
+        }
+    </script>
+}

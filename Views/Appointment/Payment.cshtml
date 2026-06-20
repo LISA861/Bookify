@@ -1,0 +1,392 @@
+﻿@{
+    ViewData["Title"] = "Secure Payment";
+    Layout = "_DashboardLayout";
+}
+
+<div class="row justify-content-center">
+
+    <div class="col-lg-10">
+
+        <div class="row g-4">
+
+            <!-- ========================================= -->
+            <!-- PAYMENT FORM -->
+            <!-- ========================================= -->
+
+            <div class="col-lg-7">
+
+                <div class="card-custom payment-card">
+
+                    <div class="mb-4">
+
+                        <h2 class="fw-bold mb-1">
+                            <i class="bi bi-credit-card"></i> Secure Checkout
+                        </h2>
+
+                        <p class="text-muted">
+                            Complete your appointment payment
+                        </p>
+
+                    </div>
+
+                    <!-- FAKE CARD -->
+                    <div class="credit-card-preview mb-4">
+
+                        <div class="card-chip"></div>
+
+                        <div class="card-number">
+                            **** **** **** 2048
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+
+                            <div>
+
+                                <small>Card Holder</small>
+
+                                <div class="fw-bold">
+                                    YOUR NAME
+                                </div>
+
+                            </div>
+
+                            <div>
+
+                                <small>Expires</small>
+
+                                <div class="fw-bold">
+                                    12/29
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- PAYMENT FORM -->
+                    <form method="post"
+                          asp-action="ConfirmPayment">
+
+                        <input type="hidden"
+                               name="slotId"
+                               value="@ViewBag.Slot.SlotId" />
+
+                        <input type="hidden"
+                               name="businessId"
+                               value="@ViewBag.Business.BusinessId" />
+
+                        <!-- CARD NUMBER -->
+                        <div class="mb-3">
+
+                            <label class="fw-semibold mb-2">
+                                Card Number
+                            </label>
+
+                            <input type="text"
+                                   class="form-control custom-input"
+                                   placeholder="1234 5678 9012 3456" />
+
+                        </div>
+
+                        <!-- ROW -->
+                        <div class="row">
+
+                            <!-- EXPIRY -->
+                            <div class="col-md-6 mb-3">
+
+                                <label class="fw-semibold mb-2">
+                                    Expiry Date
+                                </label>
+
+                                <input type="text"
+                                       class="form-control custom-input"
+                                       placeholder="MM/YY" />
+
+                            </div>
+
+                            <!-- CVV -->
+                            <div class="col-md-6 mb-3">
+
+                                <label class="fw-semibold mb-2">
+                                    CVV
+                                </label>
+
+                                <input type="password"
+                                       class="form-control custom-input"
+                                       placeholder="***" />
+
+                            </div>
+
+                        </div>
+
+                        <!-- CARD HOLDER -->
+                        <div class="mb-4">
+
+                            <label class="fw-semibold mb-2">
+                                Card Holder Name
+                            </label>
+
+                            <input type="text"
+                                   class="form-control custom-input"
+                                   placeholder="John Doe" />
+
+                        </div>
+
+                        <!-- SECURITY -->
+                        <div class="secure-box mb-4">
+
+                            🔒 Your payment is encrypted and secure
+
+                        </div>
+
+                        <!-- BUTTON -->
+                        <button type="submit"
+                                class="btn-main">
+
+                            Pay ₦@ViewBag.Service.Price
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+            <!-- ========================================= -->
+            <!-- PAYMENT SUMMARY -->
+            <!-- ========================================= -->
+
+            <div class="col-lg-5">
+
+                <div class="card-custom payment-summary">
+
+                    <h3 class="fw-bold mb-4">
+                        📋 Booking Summary
+                    </h3>
+
+                    <!-- BUSINESS -->
+                    <div class="summary-business mb-4">
+
+                        <img src="@Url.Content(ViewBag.Business.Thumbnail)"
+                             class="summary-image" />
+
+                        <div>
+
+                            <h5 class="fw-bold mb-1">
+                                @ViewBag.Business.Name
+                            </h5>
+
+                            <small class="text-muted">
+                                <i class="bi bi-geo-alt-fill icon-red"></i> @ViewBag.Business.Location
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                    <hr />
+
+                    <!-- DATE -->
+                    <div class="summary-row">
+
+                        <span>Date</span>
+
+                        <strong>
+                            @ViewBag.Slot.SlotDate
+                        </strong>
+
+                    </div>
+
+                    <!-- TIME -->
+                    <div class="summary-row">
+
+                        <span>Time</span>
+
+                        <strong>
+                            @ViewBag.Slot.SlotTime
+                        </strong>
+
+                    </div>
+
+                    <!-- SERVICE -->
+                    <div class="summary-row">
+
+                        <span>Service Fee</span>
+
+                        <strong>
+                            ₦@ViewBag.Service.Price
+                        </strong>
+
+                    </div>
+
+                    <!-- PLATFORM -->
+                    <div class="summary-row">
+
+                        <span>Platform Fee</span>
+
+                        <strong>
+                            ₦0
+                        </strong>
+
+                    </div>
+
+                    <hr />
+
+                    <!-- TOTAL -->
+                    <div class="summary-row total-row">
+
+                        <span>Total</span>
+
+                        <strong>
+                            ₦@ViewBag.Service.Price
+                        </strong>
+
+                    </div>
+
+                    <!-- FEATURES -->
+                    <div class="mt-4">
+
+                        <div class="feature-item">
+                            <i class="bi bi-check-circle-fill icon-green"></i> Instant booking confirmation
+                        </div>
+
+                        <div class="feature-item">
+                            <i class="bi bi-check-circle-fill icon-green"></i> Secure payment protection
+                        </div>
+
+                        <div class="feature-item">
+                            <i class="bi bi-check-circle-fill icon-green"></i> Easy cancellation support
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ========================================= -->
+<!-- STYLES -->
+<!-- ========================================= -->
+
+<style>
+
+    .payment-card {
+        padding: 35px;
+    }
+
+    .payment-summary {
+        padding: 35px;
+    }
+
+    .credit-card-preview {
+        background: linear-gradient( 135deg, #6C63FF, #4F46E5 );
+        border-radius: 24px;
+        padding: 30px;
+        color: white;
+        min-height: 220px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: 0 15px 40px rgba(108,99,255,0.35);
+    }
+
+    .card-chip {
+        width: 60px;
+        height: 45px;
+        background: gold;
+        border-radius: 10px;
+    }
+
+    .card-number {
+        font-size: 28px;
+        letter-spacing: 4px;
+        font-weight: bold;
+    }
+
+    .custom-input {
+        border-radius: 14px;
+        padding: 14px;
+        border: 1px solid #ddd;
+    }
+
+        .custom-input:focus {
+            border-color: #6C63FF;
+            box-shadow: 0 0 0 0.2rem rgba(108,99,255,0.15);
+        }
+
+    .pay-btn {
+        width: 100%;
+        border: none;
+        background: linear-gradient( 135deg, #6C63FF, #4F46E5 );
+        color: white;
+        padding: 16px;
+        border-radius: 16px;
+        font-size: 18px;
+        font-weight: 700;
+        transition: 0.3s ease;
+    }
+
+        .pay-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(108,99,255,0.35);
+        }
+
+    .secure-box {
+        background: #EEFDF3;
+        color: #198754;
+        padding: 14px;
+        border-radius: 14px;
+        font-weight: 600;
+    }
+
+    .summary-business {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .summary-image {
+        width: 80px;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 16px;
+    }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 18px;
+    }
+
+    .total-row {
+        font-size: 20px;
+    }
+
+    .feature-item {
+        background: #F8F9FC;
+        padding: 12px;
+        border-radius: 12px;
+        margin-bottom: 10px;
+    }
+
+    @@media(max-width: 768px) {
+
+        .payment-card,
+        .payment-summary {
+            padding: 20px;
+        }
+
+        .card-number {
+            font-size: 20px;
+        }
+    }
+
+</style>

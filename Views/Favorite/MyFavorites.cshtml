@@ -1,0 +1,458 @@
+﻿@model List<Bookify.Models.Business>
+
+@{
+    ViewData["Title"] = "My Favorites";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<!-- ============================================================
+     HEADER
+============================================================ -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h4 class="fw-bold mb-1" style="color:var(--text-main);">My Favorites</h4>
+        <p class="mb-0" style="font-size:13px; color:var(--text-muted);">
+            Businesses you've saved for quick access
+        </p>
+    </div>
+    <a href="/Home/Index" class="btn-browse">
+        <i class="bi bi-search me-2"></i>Browse More
+    </a>
+</div>
+
+@if (Model == null || !Model.Any())
+{
+    <!-- ============================================================
+         EMPTY STATE
+    ============================================================ -->
+    <div class="fav-empty">
+        <div class="fav-empty-heart">
+            <i class="bi bi-heart"></i>
+        </div>
+        <h5 class="fav-empty-title">No favorites yet</h5>
+        <p class="fav-empty-sub">
+            Tap the heart on any business to save it here for quick booking.
+        </p>
+        <a href="/Home/Index" class="btn-browse">
+            <i class="bi bi-search me-2"></i>Explore Businesses
+        </a>
+    </div>
+}
+else
+{
+    <!-- COUNT -->
+    <div class="fav-count-row mb-4">
+        <span class="fav-count-badge">
+            <i class="bi bi-heart-fill me-1 text-danger"></i>
+            @Model.Count saved business@(Model.Count != 1 ? "es" : "")
+        </span>
+    </div>
+
+    <!-- ============================================================
+         GRID
+    ============================================================ -->
+    <div class="row g-4">
+        @foreach (var b in Model)
+        {
+            if (b == null) continue;
+
+            var avgRating = b.Reviews != null && b.Reviews.Any()
+            ? b.Reviews.Average(r => r.Rating ?? 0).ToString("0.0")
+            : "New";
+
+            var minPrice = b.Services != null && b.Services.Any()
+            ? b.Services.Min(s => s.Price)
+            : b.PricePerSlot;
+
+            <div class="col-xl-4 col-lg-4 col-md-6 col-12">
+                <div class="fav-card">
+
+                    <!-- IMAGE -->
+                    <div class="fav-img-wrap">
+                        @if (!string.IsNullOrEmpty(b.Thumbnail))
+                        {
+                            <img src="@Url.Content(b.Thumbnail)"
+                                 class="fav-img" alt="@b.Name" />
+                        }
+                        else
+                        {
+                            <div class="fav-img-placeholder">
+                                @b.Name.Substring(0, Math.Min(2, b.Name.Length)).ToUpper()
+                            </div>
+                        }
+
+                        <!-- CATEGORY -->
+                        @if (b.Category != null)
+                        {
+                            <span class="fav-cat-badge">@b.Category.Name</span>
+                        }
+
+                        <!-- REMOVE BUTTON -->
+                        <a href="/Favorite/Remove?businessId=@b.BusinessId"
+                           class="fav-remove-btn"
+                           title="Remove from favorites"
+                           onclick="return confirm('Remove from favorites?')">
+                             <i class="bi bi-heart-fill icon-red"></i>
+                        </a>
+                    </div>
+
+                    <!-- BODY -->
+                    <div class="fav-body">
+
+                        <!-- RATING -->
+                        <div class="fav-meta-row">
+                            <span class="fav-rating">
+                                <i class="bi bi-star-fill icon-gold"></i>
+                                @avgRating
+                                @if (b.Reviews != null && b.Reviews.Any())
+                                {
+                                    <span class="fav-review-count">(@b.Reviews.Count)</span>
+                                }
+                        </span>
+                        <span class="fav-price">from ₦@minPrice.ToString("N0")</span>
+                    </div>
+
+                    <!-- NAME -->
+                    <h5 class="fav-name">@b.Name</h5>
+
+                    <!-- DESCRIPTION -->
+                    <p class="fav-desc">
+                        @(b.Description?.Length > 85
+                                            ? b.Description.Substring(0, 85) + "..."
+                                            : b.Description ?? "No description available.")
+                </p>
+
+                        <!-- LOCATION -->
+                @if (!string.IsNullOrEmpty(b.Location))
+                        {
+                            <div class="fav-location">
+                                <i class="bi bi-geo-alt"></i>
+                                @b.Location
+                            </div>
+                        }
+
+                        <!-- ACTIONS -->
+                        <div class="fav-actions">
+                            <a href="/Business/Details/@b.BusinessId"
+                               class="fav-btn-primary">
+                                <i class="bi bi-calendar-plus me-2"></i>Book Now
+                            </a>
+                            <a href="/Business/Details/@b.BusinessId"
+                               class="fav-btn-secondary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<style>
+    /* ============================================================
+           BROWSE BUTTON
+        ============================================================ */
+    .btn-browse {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 20px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+        box-shadow: 0 4px 12px rgba(124,58,237,0.3);
+    }
+
+        .btn-browse:hover {
+            opacity: .9;
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+    /* ============================================================
+           EMPTY STATE
+        ============================================================ */
+    .fav-empty {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 20px;
+        padding: 70px 30px;
+        text-align: center;
+    }
+
+    .fav-empty-heart {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: #FEF2F2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        color: #EF4444;
+        margin: 0 auto 20px;
+        animation: heartPulse 1.5s ease-in-out infinite;
+    }
+
+    @@keyframes heartPulse {
+        0%, 100% {
+            transform: scale(1);
+        }
+
+        50% {
+            transform: scale(1.08);
+        }
+    }
+
+    .fav-empty-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+        margin-bottom: 8px;
+    }
+
+    .fav-empty-sub {
+        font-size: 14px;
+        color: var(--text-muted, #6B7280);
+        max-width: 320px;
+        margin: 0 auto 24px;
+        line-height: 1.6;
+    }
+
+    /* ============================================================
+           COUNT ROW
+        ============================================================ */
+    .fav-count-row {
+        display: flex;
+        align-items: center;
+    }
+
+    .fav-count-badge {
+        display: inline-flex;
+        align-items: center;
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 20px;
+        padding: 6px 16px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-muted, #6B7280);
+    }
+
+    /* ============================================================
+           FAV CARD
+        ============================================================ */
+    .fav-card {
+        background: var(--surface, #fff);
+        border-radius: 18px;
+        border: 1px solid var(--border, #E5E7EB);
+        overflow: hidden;
+        transition: transform 0.25s, box-shadow 0.25s;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+        .fav-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 14px 36px rgba(0,0,0,0.09);
+        }
+
+    /* Image */
+    .fav-img-wrap {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .fav-img {
+        width: 100%;
+        height: 190px;
+        object-fit: cover;
+        transition: transform 0.4s;
+    }
+
+    .fav-card:hover .fav-img {
+        transform: scale(1.04);
+    }
+
+    .fav-img-placeholder {
+        width: 100%;
+        height: 190px;
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.2rem;
+        font-weight: 800;
+        color: rgba(255,255,255,0.8);
+    }
+
+    .fav-cat-badge {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        background: rgba(0,0,0,0.55);
+        color: #fff;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        backdrop-filter: blur(4px);
+    }
+
+    .fav-remove-btn {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.92);
+        color: #EF4444;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        text-decoration: none;
+        transition: all 0.2s;
+        backdrop-filter: blur(4px);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+        .fav-remove-btn:hover {
+            background: #DC2626;
+            color: #fff;
+            transform: scale(1.1);
+        }
+
+    /* Body */
+    .fav-body {
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+    }
+
+    .fav-meta-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .fav-rating {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #F59E0B;
+    }
+
+    .fav-review-count {
+        font-size: 11px;
+        color: var(--text-muted, #6B7280);
+        font-weight: 500;
+    }
+
+    .fav-price {
+        font-size: 12px;
+        font-weight: 700;
+        color: #7C3AED;
+    }
+
+    .fav-name {
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        margin-bottom: 6px;
+    }
+
+    .fav-desc {
+        font-size: 13px;
+        color: var(--text-muted, #6B7280);
+        line-height: 1.55;
+        margin-bottom: 10px;
+        flex: 1;
+    }
+
+    .fav-location {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 14px;
+    }
+
+    /* Actions */
+    .fav-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .fav-btn-primary {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .fav-btn-primary:hover {
+            opacity: .9;
+            color: #fff;
+        }
+
+    .fav-btn-secondary {
+        width: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-muted, #6B7280);
+        font-size: 16px;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .fav-btn-secondary:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+    /* ============================================================
+           DARK MODE
+        ============================================================ */
+    body.dark-mode .fav-card,
+    body.dark-mode .fav-empty,
+    body.dark-mode .fav-count-badge {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .fav-btn-secondary {
+        background: #161C2D;
+        border-color: #2D3748;
+        color: #94A3B8;
+    }
+
+    body.dark-mode .fav-empty-heart {
+        background: #7F1D1D;
+        color: #FCA5A5;
+    }
+</style>

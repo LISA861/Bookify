@@ -1,0 +1,1197 @@
+﻿@model List<Bookify.Models.Business>
+
+@{
+    ViewData["Title"] = "Discover Services";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var favorites      = ViewBag.Favorites as List<int> ?? new List<int>();
+    var categories     = ViewBag.Categories as List<Bookify.Models.Category> ?? new();
+    var trending       = ViewBag.TrendingBusinesses as List<Bookify.Models.Business> ?? new();
+    var topRated       = ViewBag.TopRatedBusinesses as List<Bookify.Models.Business> ?? new();
+
+    string currentSearch   = Context.Request.Query["search"].ToString();
+    string currentLocation = Context.Request.Query["location"].ToString();
+    string currentSort     = Context.Request.Query["sort"].ToString();
+    int    currentCategory = int.TryParse(Context.Request.Query["categoryId"], out int cid) ? cid : 0;
+
+    bool isFiltered = !string.IsNullOrEmpty(currentSearch)
+                   || !string.IsNullOrEmpty(currentLocation)
+                   || currentCategory > 0
+                   || !string.IsNullOrEmpty(currentSort);
+
+    bool isCustomer = User.IsInRole("Customer");
+}
+
+<!-- ============================================================
+     HERO
+============================================================ -->
+<div class="hero-wrap mb-5">
+    <div class="row align-items-center">
+
+        <!-- LEFT -->
+        <div class="col-lg-7 col-12 mb-4 mb-lg-0">
+
+            <div class="hero-badge mb-3">
+                <i class="bi bi-stars me-1"></i> Nigeria's #1 Booking Platform
+            </div>
+
+            <h1 class="hero-title">
+                Book top services
+                <span class="hero-highlight">near you</span>
+            </h1>
+
+            <p class="hero-sub">
+                Discover trusted businesses, schedule appointments instantly,
+                and manage all your bookings in one place.
+            </p>
+
+            <div class="d-flex gap-3 flex-wrap mt-4">
+                <a href="#businesses" class="btn-hero-primary">
+                    <i class="bi bi-search me-2"></i>Explore Businesses
+                </a>
+                @if (isCustomer)
+                {
+                    <a href="/Favorite/MyFavorites" class="btn-hero-secondary">
+                        <i class="bi bi-heart me-2"></i>My Favorites
+                    </a>
+                }
+            </div>
+
+            <!-- QUICK STATS -->
+            <div class="hero-stats mt-5">
+                <div class="hero-stat">
+                    <div class="hero-stat-value">@Model.Count+</div>
+                    <div class="hero-stat-label">Businesses</div>
+                </div>
+                <div class="hero-stat-divider"></div>
+                <div class="hero-stat">
+                    <div class="hero-stat-value"><i class="bi bi-star-fill icon-gold"></i> 4.9</div>
+                    <div class="hero-stat-label">Avg Rating</div>
+                </div>
+                <div class="hero-stat-divider"></div>
+                <div class="hero-stat">
+                    <div class="hero-stat-value">24/7</div>
+                    <div class="hero-stat-label">Always Open</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT — decorative card stack -->
+        <div class="col-lg-5 col-12 d-none d-lg-block">
+            <div class="hero-visual">
+                <div class="hero-card hero-card-back">
+                    <div class="hc-dot green"></div>
+                    <div class="hc-dot yellow"></div>
+                    <div class="hc-dot red"></div>
+                    <div class="hc-bar w-75 mt-2"></div>
+                    <div class="hc-bar w-50 mt-2"></div>
+                    <div class="hc-bar w-60 mt-2"></div>
+                </div>
+                <div class="hero-card hero-card-front">
+                    <div class="hc-avatar"><i class="bi bi-calendar3 icon-purple icon-purple"></i></div>
+                    <div class="ms-3">
+                        <div class="hc-name">Appointment Booked!</div>
+                        <div class="hc-time">Today · 2:30 PM</div>
+                    </div>
+                    <div class="hc-check ms-auto">
+                        <i class="bi bi-check-lg"></i>
+                    </div>
+                </div>
+                <div class="hero-card hero-card-bottom">
+                    <i class="bi bi-star-fill text-warning me-2"></i>
+                    <div>
+                        <div class="hc-name">New Review</div>
+                        <div class="hc-time"><i class="bi bi-star-fill icon-gold"></i><i class="bi bi-star-fill icon-gold"></i><i class="bi bi-star-fill icon-gold"></i><i class="bi bi-star-fill icon-gold"></i><i class="bi bi-star-fill icon-gold"></i>  Excellent!</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- ============================================================
+     CATEGORIES
+============================================================ -->
+@if (categories.Any())
+{
+    <section class="mb-5">
+        <div class="section-header mb-3">
+            <h5 class="section-title">Browse by Category</h5>
+        </div>
+        <div class="category-strip">
+            <a href="/Home/Index"
+               class="cat-pill @(currentCategory == 0 ? "cat-pill-active" : "")">
+                <span>🏷️</span> All
+            </a>
+            @foreach (var cat in categories)
+            {
+                <a href="/Home/Index?categoryId=@cat.CategoryId"
+                   class="cat-pill @(currentCategory == cat.CategoryId ? "cat-pill-active" : "")">
+                    @cat.Name
+                </a>
+            }
+        </div>
+    </section>
+}
+
+<!-- ============================================================
+     SEARCH & FILTER BAR
+============================================================ -->
+<div class="filter-bar mb-5">
+    <form method="get" class="filter-form">
+
+        <!-- SEARCH -->
+        <div class="filter-input-wrap">
+            <i class="bi bi-search filter-icon"></i>
+            <input type="text"
+                   name="search"
+                   value="@currentSearch"
+                   class="filter-input"
+                   placeholder="Search businesses or services..." />
+        </div>
+
+        <!-- LOCATION -->
+        <div class="filter-input-wrap">
+            <i class="bi bi-geo-alt filter-icon"></i>
+            <input type="text"
+                   name="location"
+                   value="@currentLocation"
+                   class="filter-input"
+                   placeholder="Location" />
+        </div>
+
+        <!-- CATEGORY -->
+        <select name="categoryId" class="filter-select">
+            <option value="">All Categories</option>
+            @foreach (var c in categories)
+            {
+                <option value="@c.CategoryId"
+                        selected="@(currentCategory == c.CategoryId ? "selected" : null)">
+                    @c.Name
+                </option>
+            }
+        </select>
+
+        <!-- SORT -->
+        <select name="sort" class="filter-select">
+            <option value="">Sort by</option>
+            <option value="rating" selected="@(currentSort == "rating" ? "selected" : null)"><i class="bi bi-star-fill icon-gold"></i> Highest Rated</option>
+            <option value="popular" selected="@(currentSort == "popular" ? "selected" : null)"><i class="bi bi-lightning-charge-fill icon-gold"></i> Most Popular</option>
+            <option value="lowprice" selected="@(currentSort == "lowprice" ? "selected" : null)"><i class="bi bi-currency-exchange icon-green"></i> Lowest Price</option>
+            <option value="highprice" selected="@(currentSort == "highprice" ? "selected" : null)"><i class="bi bi-credit-card"></i> Highest Price</option>
+            <option value="availability" selected="@(currentSort == "availability" ? "selected" : null)"><i class="bi bi-calendar3 icon-purple icon-purple"></i> Most Available</option>
+        </select>
+
+        <!-- SEARCH BUTTON -->
+        <button type="submit" class="filter-btn">
+            <i class="bi bi-sliders me-2"></i>Search
+        </button>
+
+        <!-- CLEAR -->
+        @if (isFiltered)
+        {
+            <a href="/Home/Index" class="filter-clear">
+                <i class="bi bi-x-lg me-1"></i>Clear
+            </a>
+        }
+
+    </form>
+</div>
+
+<!-- ============================================================
+     TRENDING (only when not filtered)
+============================================================ -->
+@if (!isFiltered && trending.Any())
+{
+    <section class="mb-5">
+        <div class="section-header mb-4">
+            <div>
+                <h5 class="section-title"><i class="bi bi-fire icon-orange"></i> Trending Now</h5>
+                <p class="section-sub">Most booked businesses this week</p>
+            </div>
+        </div>
+        <div class="row g-3">
+            @foreach (var b in trending.Take(3))
+            {
+                var tAvg = b.Reviews != null && b.Reviews.Any()
+                ? b.Reviews.Average(r => r.Rating ?? 0).ToString("0.0")
+                : "New";
+                var tFav = favorites.Contains(b.BusinessId);
+                var tMinPrice = b.Services != null && b.Services.Any()
+                ? b.Services.Min(s => s.Price)
+                : b.PricePerSlot;
+
+                <div class="col-lg-4 col-md-6">
+                    <div class="biz-card">
+                        <div class="biz-img-wrap">
+                            @if (!string.IsNullOrEmpty(b.Thumbnail))
+                            {
+                                <img src="@Url.Content(b.Thumbnail)" class="biz-img" alt="@b.Name" />
+                            }
+                            else
+                            {
+                                <div class="biz-img-placeholder">
+                                    @b.Name.Substring(0, Math.Min(2, b.Name.Length)).ToUpper()
+                                </div>
+                            }
+                            <span class="biz-category-badge"><i class="bi bi-fire icon-orange"></i> Trending</span>
+                            @if (isCustomer)
+                            {
+                                @if (tFav)
+                                {
+                                    <a href="/Favorite/Remove?businessId=@b.BusinessId" class="fav-btn fav-active">
+                                        <i class="bi bi-heart-fill icon-red"></i>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <a href="/Favorite/Add?businessId=@b.BusinessId" class="fav-btn">
+                                        <i class="bi bi-heart"></i>
+                                    </a>
+                                }
+                            }
+                        </div>
+                        <div class="biz-body">
+                            <div class="biz-meta-row">
+                                <span class="biz-rating">
+                                    <i class="bi bi-star-fill icon-gold"></i> @tAvg
+                                    @if (b.Reviews != null && b.Reviews.Any())
+                                    {
+                                        <span class="review-count">(@b.Reviews.Count)</span>
+                                    }
+                            </span>
+                            <span class="biz-price">from ₦@tMinPrice.ToString("N0")</span>
+                        </div>
+                        <h5 class="biz-name">@b.Name</h5>
+                        <p class="biz-desc">
+                            @(b.Description?.Length > 90
+                                                    ? b.Description.Substring(0, 90) + "..."
+                                                    : b.Description ?? "No description available.")
+                    </p>
+                    <div class="biz-info-row">
+                        <span class="biz-info-item">
+                            <i class="bi bi-geo-alt"></i>
+                            @(b.Location ?? "Location not set")
+                        </span>
+                    </div>
+                    <a asp-controller="Business"
+                       asp-action="Details"
+                       asp-route-id="@b.BusinessId"
+                       class="biz-btn">
+                        View & Book <i class="bi bi-arrow-right ms-2"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+                }
+        </div>
+    </section>
+}
+
+<!-- ============================================================
+     MAIN RESULTS
+============================================================ -->
+<section id="businesses">
+
+    <div class="section-header mb-4">
+        <div>
+            <h5 class="section-title">
+                @(isFiltered ? "Search Results" : "All Businesses")
+            </h5>
+            <p class="section-sub">
+                @if (isFiltered)
+                {
+                    <span>@Model.Count result@(Model.Count != 1 ? "s" : "") found</span>
+                }
+                else
+                {
+                    <span>Discover and book top-rated services</span>
+                }
+            </p>
+        </div>
+        <div class="result-count">
+            @Model.Count businesses
+        </div>
+    </div>
+
+    <!-- EMPTY STATE -->
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-search icon-purple"></i></div>
+            <h5 class="empty-title">No businesses found</h5>
+            <p class="empty-sub">
+                @if (isFiltered)
+                {
+                    <span>Try adjusting your search or filters.</span>
+                }
+                else
+                {
+                    <span>No businesses are available right now. Check back soon.</span>
+                }
+            </p>
+            @if (isFiltered)
+            {
+                <a href="/Home/Index" class="btn-clear-filter">
+                    Clear Filters
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var business in Model)
+            {
+                var avgRating = business.Reviews != null && business.Reviews.Any()
+                    ? business.Reviews.Average(r => r.Rating ?? 0).ToString("0.0")
+                    : "New";
+                var isFav = favorites.Contains(business.BusinessId);
+                var minPrice = business.Services != null && business.Services.Any()
+                    ? business.Services.Min(s => s.Price)
+                    : business.PricePerSlot;
+
+                <div class="col-xl-4 col-lg-4 col-md-6 col-12">
+                    <div class="biz-card">
+
+                        <!-- IMAGE -->
+                        <div class="biz-img-wrap">
+                            @if (!string.IsNullOrEmpty(business.Thumbnail))
+                            {
+                                <img src="@Url.Content(business.Thumbnail)"
+                                     class="biz-img" alt="@business.Name" />
+                            }
+                            else
+                            {
+                                <div class="biz-img-placeholder">
+                                    @business.Name.Substring(0, Math.Min(2, business.Name.Length)).ToUpper()
+                                </div>
+                            }
+
+                            <!-- CATEGORY BADGE -->
+                            @if (business.Category != null)
+                            {
+                                <span class="biz-category-badge">@business.Category.Name</span>
+                            }
+
+                            <!-- FAVORITE BUTTON -->
+                            @if (isCustomer)
+                            {
+                                @if (isFav)
+                                {
+                                    <a href="/Favorite/Remove?businessId=@business.BusinessId"
+                                       class="fav-btn fav-active"
+                                       title="Remove from favorites">
+                                        <i class="bi bi-heart-fill icon-red"></i>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <a href="/Favorite/Add?businessId=@business.BusinessId"
+                                       class="fav-btn"
+                                       title="Add to favorites">
+                                        <i class="bi bi-heart"></i>
+                                    </a>
+                                }
+                            }
+                        </div>
+
+                        <!-- BODY -->
+                        <div class="biz-body">
+
+                            <!-- RATING ROW -->
+                            <div class="biz-meta-row">
+                                <span class="biz-rating">
+                                    <i class="bi bi-star-fill icon-gold"></i>
+                                    @avgRating
+                                    @if (business.Reviews != null && business.Reviews.Any())
+                                    {
+                                        <span class="review-count">(@business.Reviews.Count)</span>
+                                    }
+                                </span>
+                                <span class="biz-slots">
+                                    @{
+                                        int freeSlots = business.TimeSlots?.Count(s => s.IsBooked != true) ?? 0;
+                                    }
+                                    <i class="bi bi-calendar3 icon-purple icon-purple"></i>
+                                    @freeSlots slots
+                                </span>
+                            </div>
+
+                            <!-- NAME -->
+                            <h5 class="biz-name">@business.Name</h5>
+
+                            <!-- DESCRIPTION -->
+                            <p class="biz-desc">
+                                @(business.Description?.Length > 90
+                                    ? business.Description.Substring(0, 90) + "..."
+                                    : business.Description ?? "No description available.")
+                            </p>
+
+                            <!-- LOCATION & PRICE -->
+                            <div class="biz-info-row">
+                                <span class="biz-info-item">
+                                    <i class="bi bi-geo-alt"></i>
+                                    @(business.Location ?? "Location not set")
+                                </span>
+                                <span class="biz-price">
+                                    from ₦@minPrice.ToString("N0")
+                                </span>
+                            </div>
+
+                            <!-- ACTION -->
+                            <a asp-controller="Business"
+                               asp-action="Details"
+                               asp-route-id="@business.BusinessId"
+                               class="biz-btn">
+                                View & Book
+                                <i class="bi bi-arrow-right ms-2"></i>
+                            </a>
+
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+</section>
+
+<!-- ============================================================
+     TOP RATED (only when not filtered)
+============================================================ -->
+@if (!isFiltered && topRated.Any())
+{
+    <section class="mt-5">
+        <div class="section-header mb-4">
+            <div>
+                <h5 class="section-title"><i class="bi bi-star-fill icon-gold"></i> Top Rated</h5>
+                <p class="section-sub">Highest rated by our community</p>
+            </div>
+        </div>
+        <div class="top-rated-strip">
+            @foreach (var b in topRated.Take(5))
+            {
+                var tAvg = b.Reviews != null && b.Reviews.Any()
+                    ? b.Reviews.Average(r => r.Rating ?? 0).ToString("0.0")
+                    : "New";
+                <a href="/Business/Details/@b.BusinessId" class="top-rated-card">
+                    @if (!string.IsNullOrEmpty(b.Thumbnail))
+                    {
+                        <img src="@Url.Content(b.Thumbnail)"
+                             class="top-rated-img" alt="@b.Name" />
+                    }
+                    else
+                    {
+                        <div class="top-rated-placeholder">
+                            @b.Name.Substring(0, Math.Min(2, b.Name.Length)).ToUpper()
+                        </div>
+                    }
+                    <div class="top-rated-info">
+                        <div class="top-rated-name">@b.Name</div>
+                        <div class="top-rated-rating">
+                            <i class="bi bi-star-fill text-warning"></i> @tAvg
+                        </div>
+                    </div>
+                </a>
+            }
+        </div>
+    </section>
+}
+
+<style>
+    /* ============================================================
+       HERO
+    ============================================================ */
+    .hero-wrap {
+        background: var(--surface, #fff);
+        border-radius: 24px;
+        padding: 44px 40px;
+        border: 1px solid var(--border, #E5E7EB);
+        box-shadow: var(--shadow-md);
+        overflow: hidden;
+        position: relative;
+    }
+
+    .hero-wrap::before {
+        content: '';
+        position: absolute;
+        top: -60px; right: -60px;
+        width: 300px; height: 300px;
+        background: radial-gradient(circle, rgba(124,58,237,0.08), transparent 70%);
+        border-radius: 50%;
+    }
+
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        background: rgba(124,58,237,0.1);
+        color: #7C3AED;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .hero-title {
+        font-size: 3rem;
+        font-weight: 800;
+        line-height: 1.15;
+        color: var(--text-main, #111827);
+        letter-spacing: -1px;
+    }
+
+    .hero-highlight {
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .hero-sub {
+        font-size: 1rem;
+        color: var(--text-muted, #6B7280);
+        max-width: 480px;
+        line-height: 1.7;
+    }
+
+    .btn-hero-primary {
+        display: inline-flex;
+        align-items: center;
+        padding: 13px 24px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-weight: 700;
+        font-size: 14px;
+        text-decoration: none;
+        transition: all 0.2s;
+        box-shadow: 0 4px 14px rgba(124,58,237,0.35);
+    }
+
+    .btn-hero-primary:hover {
+        transform: translateY(-2px);
+        color: #fff;
+        box-shadow: 0 6px 20px rgba(124,58,237,0.45);
+    }
+
+    .btn-hero-secondary {
+        display: inline-flex;
+        align-items: center;
+        padding: 13px 24px;
+        border-radius: 12px;
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-main, #111827);
+        font-weight: 700;
+        font-size: 14px;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+    .btn-hero-secondary:hover {
+        background: var(--border);
+        color: var(--text-main);
+    }
+
+    /* Stats */
+    .hero-stats {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+    }
+
+    .hero-stat-value {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+    }
+
+    .hero-stat-label {
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+        font-weight: 500;
+    }
+
+    .hero-stat-divider {
+        width: 1px;
+        height: 32px;
+        background: var(--border, #E5E7EB);
+    }
+
+    /* Hero visual */
+    .hero-visual {
+        position: relative;
+        height: 260px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .hero-card {
+        position: absolute;
+        background: var(--surface, #fff);
+        border-radius: 16px;
+        padding: 18px 20px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.10);
+        border: 1px solid var(--border, #E5E7EB);
+        display: flex;
+        align-items: center;
+    }
+
+    .hero-card-back {
+        width: 240px;
+        top: 10px; left: 20px;
+        flex-direction: column;
+        align-items: flex-start;
+        z-index: 1;
+        opacity: 0.7;
+        transform: rotate(-4deg);
+    }
+
+    .hero-card-front {
+        width: 260px;
+        top: 60px; right: 10px;
+        z-index: 3;
+    }
+
+    .hero-card-bottom {
+        width: 220px;
+        bottom: 10px; left: 40px;
+        z-index: 2;
+        font-size: 13px;
+    }
+
+    .hc-dot { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:4px; }
+    .green  { background:#10B981; }
+    .yellow { background:#F59E0B; }
+    .red    { background:#EF4444; }
+    .hc-bar { height:8px; background:#F3F4F6; border-radius:4px; }
+    .w-75   { width:75%; }
+    .w-50   { width:50%; }
+    .w-60   { width:60%; }
+
+    .hc-avatar {
+        width: 38px; height: 38px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 18px; flex-shrink: 0;
+    }
+
+    .hc-name { font-size: 13px; font-weight: 700; color: var(--text-main, #111827); }
+    .hc-time { font-size: 11px; color: var(--text-muted, #6B7280); }
+
+    .hc-check {
+        width: 28px; height: 28px;
+        border-radius: 50%;
+        background: #ECFDF5;
+        color: #10B981;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 14px;
+    }
+
+    /* ============================================================
+       CATEGORIES
+    ============================================================ */
+    .category-strip {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+    }
+
+    .category-strip::-webkit-scrollbar { display: none; }
+
+    .cat-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 16px;
+        border-radius: 20px;
+        border: 1.5px solid var(--border, #E5E7EB);
+        background: var(--surface, #fff);
+        color: var(--text-muted, #6B7280);
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+    .cat-pill:hover {
+        border-color: #7C3AED;
+        color: #7C3AED;
+        background: #F5F3FF;
+    }
+
+    .cat-pill-active {
+        background: #7C3AED;
+        border-color: #7C3AED;
+        color: #fff !important;
+    }
+
+    /* ============================================================
+       FILTER BAR
+    ============================================================ */
+    .filter-bar {
+        background: var(--surface, #fff);
+        border-radius: 16px;
+        padding: 16px 20px;
+        border: 1px solid var(--border, #E5E7EB);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .filter-form {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .filter-input-wrap {
+        position: relative;
+        flex: 1;
+        min-width: 160px;
+    }
+
+    .filter-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #9CA3AF;
+        font-size: 15px;
+        pointer-events: none;
+    }
+
+    .filter-input {
+        width: 100%;
+        padding: 10px 12px 10px 36px;
+        border-radius: 10px;
+        border: 1.5px solid var(--border, #E5E7EB);
+        font-size: 13px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background: var(--surface-2, #FAFAFA);
+        color: var(--text-main);
+        transition: border-color 0.2s;
+    }
+
+    .filter-input:focus {
+        border-color: #7C3AED;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(124,58,237,0.1);
+    }
+
+    .filter-select {
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1.5px solid var(--border, #E5E7EB);
+        font-size: 13px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background: var(--surface-2, #FAFAFA);
+        color: var(--text-main);
+        min-width: 140px;
+        transition: border-color 0.2s;
+    }
+
+    .filter-select:focus {
+        border-color: #7C3AED;
+        outline: none;
+    }
+
+    .filter-btn {
+        padding: 10px 20px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        border: none;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        white-space: nowrap;
+        transition: all 0.2s;
+    }
+
+    .filter-btn:hover { opacity: 0.9; }
+
+    .filter-clear {
+        padding: 10px 16px;
+        border-radius: 10px;
+        border: 1.5px solid #EF4444;
+        color: #EF4444;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.2s;
+    }
+
+    .filter-clear:hover {
+        background: #FEF2F2;
+        color: #EF4444;
+    }
+
+    /* ============================================================
+       SECTION HEADER
+    ============================================================ */
+    .section-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+    }
+
+    .section-title {
+        font-size: 1.1rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        margin-bottom: 2px;
+    }
+
+    .section-sub {
+        font-size: 13px;
+        color: var(--text-muted, #6B7280);
+        margin: 0;
+    }
+
+    .result-count {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-muted);
+        background: var(--surface-2);
+        padding: 6px 14px;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+    }
+
+    /* ============================================================
+       BUSINESS CARD
+    ============================================================ */
+    .biz-card {
+        background: var(--surface, #fff);
+        border-radius: 18px;
+        border: 1px solid var(--border, #E5E7EB);
+        overflow: hidden;
+        transition: transform 0.25s, box-shadow 0.25s;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .biz-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 16px 40px rgba(0,0,0,0.10);
+    }
+
+    .biz-img-wrap {
+        position: relative;
+        overflow: hidden;
+        border-radius: 18px 18px 0 0;
+    }
+
+    .biz-img {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+        transition: transform 0.4s;
+    }
+
+    .biz-card:hover .biz-img {
+        transform: scale(1.04);
+    }
+
+    .biz-img-placeholder {
+        width: 100%;
+        height: 200px;
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: rgba(255,255,255,0.8);
+    }
+
+    .biz-category-badge {
+        position: absolute;
+        top: 12px; left: 12px;
+        background: rgba(0,0,0,0.55);
+        color: #fff;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        backdrop-filter: blur(4px);
+    }
+
+    .fav-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.92);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #9CA3AF;
+        font-size: 15px;
+        text-decoration: none;
+        transition: all 0.2s;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        z-index: 2;
+        border: none;
+    }
+
+        .fav-btn:hover {
+            color: #EF4444;
+            background: #fff;
+        }
+
+    .fav-active {
+        color: #EF4444 !important;
+        background: rgba(255,255,255,0.95) !important;
+    }
+
+    .biz-body {
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+    }
+
+    .biz-meta-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .biz-rating {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #F59E0B;
+    }
+
+    .review-count {
+        font-size: 11px;
+        color: var(--text-muted, #6B7280);
+        font-weight: 500;
+    }
+
+    .biz-slots {
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .biz-name {
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        margin-bottom: 6px;
+    }
+
+    .biz-desc {
+        font-size: 13px;
+        color: var(--text-muted, #6B7280);
+        line-height: 1.55;
+        margin-bottom: 12px;
+        flex: 1;
+    }
+
+    .biz-info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+    }
+
+    .biz-info-item {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+    }
+
+    .biz-price {
+        font-size: 13px;
+        font-weight: 700;
+        color: #7C3AED;
+    }
+
+    .biz-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 11px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+    .biz-btn:hover {
+        opacity: 0.9;
+        color: #fff;
+        transform: translateY(-1px);
+    }
+
+    /* ============================================================
+       TOP RATED STRIP
+    ============================================================ */
+    .top-rated-strip {
+        display: flex;
+        gap: 12px;
+        overflow-x: auto;
+        padding-bottom: 8px;
+        scrollbar-width: none;
+    }
+
+    .top-rated-strip::-webkit-scrollbar { display: none; }
+
+    .top-rated-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 14px;
+        padding: 12px 16px;
+        min-width: 210px;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+    .top-rated-card:hover {
+        border-color: #7C3AED;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(124,58,237,0.12);
+    }
+
+    .top-rated-img {
+        width: 44px; height: 44px;
+        border-radius: 10px;
+        object-fit: cover;
+        flex-shrink: 0;
+    }
+
+    .top-rated-placeholder {
+        width: 44px; height: 44px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 14px; font-weight: 800; color: rgba(255,255,255,0.8);
+        flex-shrink: 0;
+    }
+
+    .top-rated-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+        margin-bottom: 2px;
+    }
+
+    .top-rated-rating {
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+    }
+
+    /* ============================================================
+       EMPTY STATE
+    ============================================================ */
+    .empty-state {
+        background: var(--surface, #fff);
+        border-radius: 20px;
+        border: 1px solid var(--border, #E5E7EB);
+        padding: 60px 30px;
+        text-align: center;
+    }
+
+    .empty-icon {
+        font-size: 3rem;
+        margin-bottom: 16px;
+    }
+
+    .empty-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+        margin-bottom: 8px;
+    }
+
+    .empty-sub {
+        font-size: 14px;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 20px;
+    }
+
+    .btn-clear-filter {
+        display: inline-block;
+        padding: 10px 24px;
+        border-radius: 10px;
+        background: #7C3AED;
+        color: #fff;
+        font-weight: 600;
+        font-size: 13px;
+        text-decoration: none;
+    }
+
+    /* ============================================================
+       DARK MODE
+    ============================================================ */
+    body.dark-mode .hero-wrap,
+    body.dark-mode .filter-bar,
+    body.dark-mode .biz-card,
+    body.dark-mode .top-rated-card,
+    body.dark-mode .empty-state {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .hero-card {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .hc-bar { background: #2D3748; }
+
+    body.dark-mode .filter-input,
+    body.dark-mode .filter-select {
+        background: #161C2D;
+        border-color: #2D3748;
+        color: #F1F5F9;
+    }
+
+    body.dark-mode .cat-pill {
+        background: #1E2435;
+        border-color: #2D3748;
+        color: #94A3B8;
+    }
+
+    body.dark-mode .fav-btn {
+        background: rgba(30,36,53,0.9);
+    }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .hero-title  { font-size: 2rem; }
+        .hero-wrap   { padding: 28px 20px; }
+        .filter-form { flex-direction: column; }
+        .filter-input-wrap,
+        .filter-select { width: 100%; min-width: unset; }
+    }
+</style>

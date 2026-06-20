@@ -1,0 +1,114 @@
+﻿@model Bookify.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Welcome Back";
+    Layout = "~/Views/Shared/_SimpleLayout.cshtml";
+}
+
+<div class="auth-card">
+
+    <!-- HEADER -->
+    <h2 class="auth-card-title">Welcome back <i class="bi bi-hand-wave-fill icon-gold me-1"></i></h2>
+    <p class="auth-card-sub">Sign in to your Bookify account to continue</p>
+
+    <!-- SUCCESS MESSAGE -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-3"
+             style="background:#ECFDF5; color:#065F46; border-left:3px solid #10B981;">
+            <i class="bi bi-check-circle-fill icon-green"></i>
+            @TempData["Success"]
+        </div>
+    }
+
+    <!-- ERROR MESSAGE -->
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            @ViewBag.Error
+        </div>
+    }
+
+    <!-- FORM -->
+    <form asp-action="Login" method="post" novalidate>
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+
+        <!-- ROLE SELECTOR -->
+        <div class="mb-4">
+            <label class="form-label">I am a</label>
+            <div class="role-selector">
+
+                <label class="role-card">
+                    <input asp-for="Role" type="radio" value="Customer" />
+                    <span class="role-card-icon"><i class="bi bi-person-fill icon-cyan"></i></span>
+                    <div class="role-card-label">Customer</div>
+                    <div class="role-card-sub">Book appointments</div>
+                </label>
+
+                <label class="role-card">
+                    <input asp-for="Role" type="radio" value="Business" />
+                    <span class="role-card-icon"><i class="bi bi-building"></i></span>
+                    <div class="role-card-label">Business</div>
+                    <div class="role-card-sub">Manage bookings</div>
+                </label>
+
+            </div>
+            <span asp-validation-for="Role" class="text-danger"></span>
+        </div>
+
+        <!-- EMAIL -->
+        <div class="mb-3">
+            <label class="form-label">Email address</label>
+            <div class="input-group-custom">
+                <i class="bi bi-envelope input-icon"></i>
+                <input asp-for="Email"
+                       class="form-control"
+                       placeholder="you@example.com"
+                       autocomplete="email" />
+            </div>
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+
+        <!-- PASSWORD -->
+        <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label mb-0">Password</label>
+            </div>
+            <div class="input-group-custom">
+                <i class="bi bi-lock input-icon"></i>
+                <input asp-for="Password"
+                       type="password"
+                       id="passwordInput"
+                       class="form-control"
+                       placeholder="Enter your password"
+                       autocomplete="current-password"
+                       style="padding-right: 44px;" />
+                <button type="button"
+                        class="password-toggle"
+                        onclick="togglePassword('passwordInput', this)"
+                        tabindex="-1">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </div>
+            <span asp-validation-for="Password" class="text-danger"></span>
+        </div>
+
+        <!-- SUBMIT -->
+        <button type="submit" class="btn-auth">
+            Sign In
+        </button>
+
+    </form>
+
+    <!-- FOOTER -->
+    <div class="auth-link-row">
+        Don't have an account?
+        <a asp-action="Register">Create one free</a>
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

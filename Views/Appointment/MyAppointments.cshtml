@@ -1,0 +1,642 @@
+﻿@model List<Bookify.Models.Appointment>
+
+@{
+    ViewData["Title"] = "My Appointments";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    int total     = Model.Count;
+    int booked    = Model.Count(a => a.Status == "Booked");
+    int completed = Model.Count(a => a.Status == "Completed");
+    int cancelled = Model.Count(a => a.Status == "Cancelled");
+
+    string activeTab = Context.Request.Query["tab"].ToString();
+    if (string.IsNullOrEmpty(activeTab)) activeTab = "all";
+}
+
+<!-- ============================================================
+     HEADER
+============================================================ -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h4 class="fw-bold mb-1" style="color:var(--text-main);">My Appointments</h4>
+        <p class="mb-0" style="font-size:13px; color:var(--text-muted);">
+            Track and manage all your bookings
+        </p>
+    </div>
+    <a href="/Home/Index" class="btn-explore">
+        <i class="bi bi-search me-2"></i>Book New Appointment
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <!-- ============================================================
+         EMPTY STATE
+    ============================================================ -->
+    <div class="appt-empty">
+        <div class="appt-empty-icon"><i class="bi bi-inbox"></i></div>
+        <h5 class="appt-empty-title">No appointments yet</h5>
+        <p class="appt-empty-sub">
+            Your booked appointments will appear here once you make a booking.
+        </p>
+        <a href="/Home/Index" class="btn-explore">
+            <i class="bi bi-search me-2"></i>Explore Businesses
+        </a>
+    </div>
+}
+else
+{
+    <!-- ============================================================
+         STATS ROW
+    ============================================================ -->
+    <div class="appt-stats mb-4">
+
+        <div class="appt-stat">
+            <div class="appt-stat-icon" style="background:#EDE9FE; color:#7C3AED;">
+                <i class="bi bi-calendar3 icon-purple"></i>
+            </div>
+            <div>
+                <div class="appt-stat-value">@total</div>
+                <div class="appt-stat-label">Total</div>
+            </div>
+        </div>
+
+        <div class="appt-stat">
+            <div class="appt-stat-icon" style="background:#EFF6FF; color:#2563EB;">
+                <i class="bi bi-clock-history"></i>
+            </div>
+            <div>
+                <div class="appt-stat-value">@booked</div>
+                <div class="appt-stat-label">Upcoming</div>
+            </div>
+        </div>
+
+        <div class="appt-stat">
+            <div class="appt-stat-icon" style="background:#F0FDF4; color:#16A34A;">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div>
+                <div class="appt-stat-value">@completed</div>
+                <div class="appt-stat-label">Completed</div>
+            </div>
+        </div>
+
+        <div class="appt-stat">
+            <div class="appt-stat-icon" style="background:#FEF2F2; color:#DC2626;">
+                <i class="bi bi-x-circle"></i>
+            </div>
+            <div>
+                <div class="appt-stat-value">@cancelled</div>
+                <div class="appt-stat-label">Cancelled</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ============================================================
+         TAB FILTER
+    ============================================================ -->
+    <div class="appt-tabs mb-4">
+        <a href="?tab=all"       class="appt-tab @(activeTab == "all"       ? "active" : "")">All <span class="tab-count">@total</span></a>
+        <a href="?tab=booked"    class="appt-tab @(activeTab == "booked"    ? "active" : "")">Upcoming <span class="tab-count">@booked</span></a>
+        <a href="?tab=completed" class="appt-tab @(activeTab == "completed" ? "active" : "")">Completed <span class="tab-count">@completed</span></a>
+        <a href="?tab=cancelled" class="appt-tab @(activeTab == "cancelled" ? "active" : "")">Cancelled <span class="tab-count">@cancelled</span></a>
+    </div>
+
+    <!-- ============================================================
+         APPOINTMENTS LIST
+    ============================================================ -->
+    
+        List<Bookify.Models.Appointment> filtered;
+
+        if (activeTab == "booked")
+            filtered = Model.Where(a => a.Status == "Booked").ToList();
+        else if (activeTab == "completed")
+            filtered = Model.Where(a => a.Status == "Completed").ToList();
+        else if (activeTab == "cancelled")
+            filtered = Model.Where(a => a.Status == "Cancelled").ToList();
+        else
+            filtered = Model;
+    
+
+    @if (!filtered.Any())
+    {
+        <div class="appt-empty" style="padding: 40px 20px;">
+            <div class="appt-empty-icon" style="font-size:2rem;">🔍</div>
+            <h5 class="appt-empty-title">No @activeTab appointments</h5>
+            <p class="appt-empty-sub">Nothing to show in this category.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var appt in filtered)
+            {
+                var statusClass = appt.Status switch
+                {
+                    "Booked"    => "status-booked",
+                    "Completed" => "status-completed",
+                    "Cancelled" => "status-cancelled",
+                    _           => "status-default"
+                };
+
+                var statusIcon = appt.Status switch
+                {
+                    "Booked"    => "bi-clock-history",
+                    "Completed" => "bi-check-circle-fill",
+                    "Cancelled" => "bi-x-circle-fill",
+                    _           => "bi-question-circle"
+                };
+
+                var daysUntil = (appt.AppointmentDate.ToDateTime(TimeOnly.MinValue) - DateTime.Today).Days;
+
+                <div class="col-xl-4 col-lg-6 col-12">
+                    <div class="appt-card">
+
+                        <!-- IMAGE + BADGE -->
+                        <div class="appt-img-wrap">
+                            @if (!string.IsNullOrEmpty(appt.Business?.Thumbnail))
+                            {
+                                <img src="@Url.Content(appt.Business.Thumbnail)"
+                                     class="appt-img" alt="@appt.Business?.Name" />
+                            }
+                            else
+                            {
+                                <div class="appt-img-placeholder">
+                                    @(appt.Business?.Name?.Substring(0, Math.Min(2, appt.Business.Name.Length)).ToUpper() ?? "?")
+                                </div>
+                            }
+
+                            <span class="appt-status-badge @statusClass">
+                                <i class="bi @statusIcon me-1"></i>@appt.Status
+                            </span>
+
+                            @if (appt.Status == "Booked" && daysUntil >= 0 && daysUntil <= 3)
+                            {
+                                <span class="appt-soon-badge">
+                                    @(daysUntil == 0 ? "Today!" : daysUntil == 1 ? "Tomorrow" : $"In {daysUntil} days")
+                                </span>
+                            }
+                        </div>
+
+                        <!-- BODY -->
+                        <div class="appt-body">
+
+                            <!-- BUSINESS NAME -->
+                            <h5 class="appt-business-name">@appt.Business?.Name</h5>
+
+                            @if (!string.IsNullOrEmpty(appt.Business?.Location))
+                            {
+                                <div class="appt-location">
+                                    <i class="bi bi-geo-alt"></i>
+                                    @appt.Business.Location
+                                </div>
+                            }
+
+                            <!-- DETAILS GRID -->
+                            <div class="appt-details">
+
+                                <div class="appt-detail">
+                                    <div class="appt-detail-icon" style="background:#EFF6FF; color:#2563EB;">
+                                        <i class="bi bi-calendar3 icon-purple"></i>
+                                    </div>
+                                    <div>
+                                        <div class="appt-detail-label">Date</div>
+                                        <div class="appt-detail-value">
+                                            @appt.AppointmentDate.ToString("MMM d, yyyy")
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="appt-detail">
+                                    <div class="appt-detail-icon" style="background:#F0FDF4; color:#16A34A;">
+                                        <i class="bi bi-clock"></i>
+                                    </div>
+                                    <div>
+                                        <div class="appt-detail-label">Time</div>
+                                        <div class="appt-detail-value">
+                                            @appt.AppointmentTime.ToString("hh:mm tt")
+                                        </div>
+                                    </div>
+                                </div>
+
+                                @if (appt.Service != null)
+                                {
+                                    <div class="appt-detail">
+                                        <div class="appt-detail-icon" style="background:#EDE9FE; color:#7C3AED;">
+                                            <i class="bi bi-scissors"></i>
+                                        </div>
+                                        <div>
+                                            <div class="appt-detail-label">Service</div>
+                                            <div class="appt-detail-value">@appt.Service.Name</div>
+                                        </div>
+                                    </div>
+                                }
+
+                                <div class="appt-detail">
+                                    <div class="appt-detail-icon" style="background:#FFF7ED; color:#EA580C;">
+                                        <i class="bi bi-currency-exchange icon-green"></i>
+                                    </div>
+                                    <div>
+                                        <div class="appt-detail-label">Amount</div>
+                                        <div class="appt-detail-value">
+                                            ₦@((appt.Price ?? 0).ToString("N0"))
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <!-- STATUS BANNER -->
+                            @if (appt.Status == "Booked")
+                            {
+                                <div class="appt-banner banner-booked">
+                                    <i class="bi bi-alarm me-2"></i>
+                                    @if (daysUntil == 0)
+                                    {
+                                        <span>Your appointment is <strong>today!</strong></span>
+                                    }
+                                    else if (daysUntil < 0)
+                                    {
+                                        <span>Appointment date has passed.</span>
+                                    }
+                                    else
+                                    {
+                                        <span><strong>@daysUntil day@(daysUntil != 1 ? "s" : "")</strong> until your appointment</span>
+                                    }
+                                </div>
+                            }
+                            else if (appt.Status == "Completed")
+                            {
+                                <div class="appt-banner banner-completed">
+                                    <i class="bi bi-check-circle-fill me-2"></i>
+                                    Service completed successfully
+                                </div>
+                            }
+                            else if (appt.Status == "Cancelled")
+                            {
+                                <div class="appt-banner banner-cancelled">
+                                    <i class="bi bi-x-circle-fill me-2"></i>
+                                    This appointment was cancelled
+                                </div>
+                            }
+
+                            <!-- ACTIONS -->
+                            <div class="appt-actions">
+
+                                <a asp-controller="Business"
+                                   asp-action="Details"
+                                   asp-route-id="@appt.BusinessId"
+                                   class="appt-action-btn btn-view">
+                                    <i class="bi bi-building me-1"></i>View Business
+                                </a>
+
+                                @if (appt.Status == "Booked")
+                                {
+                                    <form method="post" asp-action="Cancel" style="flex:1;">
+                                        <input type="hidden" name="id" value="@appt.AppointmentId" />
+                                        <button type="submit"
+                                                class="appt-action-btn btn-cancel w-100"
+                                                onclick="return confirm('Cancel this appointment?')">
+                                            <i class="bi bi-x-lg me-1"></i>Cancel
+                                        </button>
+                                    </form>
+                                }
+
+                                @if (appt.Status == "Completed")
+                                {
+                                    <a asp-controller="Business"
+                                       asp-action="Details"
+                                       asp-route-id="@appt.BusinessId"
+                                       class="appt-action-btn btn-review"
+                                       style="flex:1;">
+                                        <i class="bi bi-star me-1"></i>Leave Review
+                                    </a>
+                                }
+
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+<style>
+    /* ============================================================ HEADER BTN */
+    .btn-explore {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 20px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+        box-shadow: 0 4px 12px rgba(124,58,237,0.3);
+    }
+    .btn-explore:hover { opacity:0.9; color:#fff; transform:translateY(-1px); }
+
+    /* ============================================================ EMPTY */
+    .appt-empty {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 20px;
+        padding: 60px 30px;
+        text-align: center;
+    }
+    .appt-empty-icon  { font-size: 3.5rem; margin-bottom: 16px; }
+    .appt-empty-title { font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-bottom: 8px; }
+    .appt-empty-sub   { font-size: 14px; color: var(--text-muted); margin-bottom: 20px; }
+
+    /* ============================================================ STATS */
+    .appt-stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+    }
+
+    .appt-stat {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 16px;
+        padding: 18px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .appt-stat-icon {
+        width: 44px; height: 44px;
+        border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .appt-stat-value {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        line-height: 1;
+    }
+
+    .appt-stat-label {
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+        margin-top: 2px;
+    }
+
+    /* ============================================================ TABS */
+    .appt-tabs {
+        display: flex;
+        gap: 6px;
+        border-bottom: 2px solid var(--border, #E5E7EB);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .appt-tabs::-webkit-scrollbar { display: none; }
+
+    .appt-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 16px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-muted, #6B7280);
+        text-decoration: none;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -2px;
+        white-space: nowrap;
+        transition: all 0.2s;
+    }
+
+    .appt-tab:hover { color: #7C3AED; }
+
+    .appt-tab.active {
+        color: #7C3AED;
+        border-bottom-color: #7C3AED;
+    }
+
+    .tab-count {
+        background: var(--surface-2, #F3F4F6);
+        color: var(--text-muted);
+        font-size: 11px;
+        padding: 1px 7px;
+        border-radius: 10px;
+        font-weight: 700;
+    }
+
+    .appt-tab.active .tab-count {
+        background: #EDE9FE;
+        color: #7C3AED;
+    }
+
+    /* ============================================================ CARD */
+    .appt-card {
+        background: var(--surface, #fff);
+        border-radius: 18px;
+        border: 1px solid var(--border, #E5E7EB);
+        overflow: hidden;
+        transition: transform 0.25s, box-shadow 0.25s;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .appt-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 32px rgba(0,0,0,0.08);
+    }
+
+    /* Image */
+    .appt-img-wrap { position: relative; }
+
+    .appt-img {
+        width: 100%; height: 180px;
+        object-fit: cover;
+    }
+
+    .appt-img-placeholder {
+        width: 100%; height: 180px;
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 2rem; font-weight: 800; color: rgba(255,255,255,0.8);
+    }
+
+    /* Status badge */
+    .appt-status-badge {
+        position: absolute;
+        top: 12px; left: 12px;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        display: flex; align-items: center;
+    }
+
+    .status-booked    { background: rgba(37,99,235,0.9);  color: #fff; }
+    .status-completed { background: rgba(22,163,74,0.9);  color: #fff; }
+    .status-cancelled { background: rgba(220,38,38,0.9);  color: #fff; }
+    .status-default   { background: rgba(107,114,128,0.9);color: #fff; }
+
+    .appt-soon-badge {
+        position: absolute;
+        top: 12px; right: 12px;
+        background: #F59E0B;
+        color: #fff;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    /* Body */
+    .appt-body { padding: 18px; display: flex; flex-direction: column; flex: 1; }
+
+    .appt-business-name {
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        margin-bottom: 4px;
+    }
+
+    .appt-location {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 14px;
+    }
+
+    /* Details grid */
+    .appt-details {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    .appt-detail {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--surface-2, #F8F9FC);
+        border-radius: 10px;
+        padding: 10px;
+        border: 1px solid var(--border, #E5E7EB);
+    }
+
+    .appt-detail-icon {
+        width: 28px; height: 28px;
+        border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 13px;
+        flex-shrink: 0;
+    }
+
+    .appt-detail-label {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: var(--text-muted, #9CA3AF);
+        margin-bottom: 1px;
+    }
+
+    .appt-detail-value {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+    }
+
+    /* Banners */
+    .appt-banner {
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        margin-bottom: 14px;
+    }
+
+    .banner-booked    { background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+    .banner-completed { background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; }
+    .banner-cancelled { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+
+    /* Actions */
+    .appt-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: auto;
+    }
+
+    .appt-action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 9px 14px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+        border: none;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        flex: 1;
+    }
+
+    .btn-view   {
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-main, #111827);
+    }
+    .btn-view:hover { background: var(--border); color: var(--text-main); }
+
+    .btn-cancel {
+        background: #FEF2F2;
+        border: 1.5px solid #FECACA;
+        color: #DC2626;
+    }
+    .btn-cancel:hover { background: #DC2626; color: #fff; border-color: #DC2626; }
+
+    .btn-review {
+        background: #F0FDF4;
+        border: 1.5px solid #BBF7D0;
+        color: #16A34A;
+        text-align: center;
+    }
+    .btn-review:hover { background: #16A34A; color: #fff; border-color: #16A34A; }
+
+    /* ============================================================ DARK MODE */
+    body.dark-mode .appt-stat,
+    body.dark-mode .appt-card,
+    body.dark-mode .appt-empty { background: #1E2435; border-color: #2D3748; }
+
+    body.dark-mode .appt-detail { background: #161C2D; border-color: #2D3748; }
+
+    body.dark-mode .banner-booked    { background: #1E3A5F; border-color: #1D4ED8; color: #93C5FD; }
+    body.dark-mode .banner-completed { background: #064E3B; border-color: #065F46; color: #A7F3D0; }
+    body.dark-mode .banner-cancelled { background: #7F1D1D; border-color: #991B1B; color: #FCA5A5; }
+
+    body.dark-mode .btn-view { background: #161C2D; border-color: #2D3748; color: #F1F5F9; }
+    body.dark-mode .tab-count { background: #2D3748; }
+
+    @@media (max-width: 768px) {
+        .appt-stats { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @@media (max-width: 480px) {
+        .appt-stats { grid-template-columns: repeat(2, 1fr); }
+        .appt-details { grid-template-columns: 1fr 1fr; }
+    }
+</style>

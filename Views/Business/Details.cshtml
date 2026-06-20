@@ -1,0 +1,1300 @@
+﻿@model Bookify.Models.Business
+@using System.Security.Claims
+
+@{
+    ViewData["Title"] = Model.Name;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var avgRating = Model.Reviews != null && Model.Reviews.Any()
+        ? Model.Reviews.Average(r => r.Rating ?? 0)
+        : 0.0;
+
+    var avgRatingStr = avgRating > 0 ? avgRating.ToString("0.0") : "New";
+
+    var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    bool hasReviewed = Model.Reviews?.Any(r => r.UserId.ToString() == userId) ?? false;
+    bool isCustomer = User.IsInRole("Customer");
+
+    var minPrice = Model.Services != null && Model.Services.Any()
+        ? Model.Services.Min(s => s.Price)
+        : Model.PricePerSlot;
+}
+
+<!-- ============================================================
+     HERO BANNER
+============================================================ -->
+<div class="details-hero mb-4">
+
+    @if (!string.IsNullOrEmpty(Model.Thumbnail))
+    {
+        <img src="@Url.Content(Model.Thumbnail)"
+             class="details-hero-img" alt="@Model.Name" />
+    }
+    else
+    {
+        <div class="details-hero-placeholder"></div>
+    }
+
+    <div class="details-hero-overlay"></div>
+
+    <div class="details-hero-content">
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-3">
+            <div>
+                @if (Model.Category != null)
+                {
+                    <span class="hero-cat-badge">@Model.Category.Name</span>
+                }
+                <h1 class="details-hero-title mt-2">@Model.Name</h1>
+                <div class="details-hero-meta">
+                    <span><i class="bi bi-geo-alt-fill me-1"></i>@(Model.Location ?? "Location not set")</span>
+                    <span><i class="bi bi-telephone-fill me-1"></i>@(Model.PhoneNumber ?? "No phone")</span>
+                    <span><i class="bi bi-envelope-fill me-1"></i>@Model.Email</span>
+                </div>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <span class="hero-status-badge">
+                    <i class="bi bi-circle-fill me-1" style="font-size:8px;color:#4ade80;"></i>
+                    Open for Booking
+                </span>
+                @if (isCustomer)
+                {
+                    <a href="/Favorite/Add?businessId=@Model.BusinessId"
+                       class="hero-fav-btn">
+                        <i class="bi bi-heart me-1"></i> Save
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     QUICK STATS ROW
+============================================================ -->
+<div class="stats-row mb-4">
+
+    <div class="stat-chip">
+        <div class="stat-chip-icon" style="background:#FFF7ED; color:#EA580C;">
+            <i class="bi bi-star-fill icon-gold"></i>
+        </div>
+        <div>
+            <div class="stat-chip-value">@avgRatingStr</div>
+            <div class="stat-chip-label">Rating</div>
+        </div>
+    </div>
+
+    <div class="stat-chip">
+        <div class="stat-chip-icon" style="background:#F0FDF4; color:#16A34A;">
+            <i class="bi bi-chat-square-text"></i>
+        </div>
+        <div>
+            <div class="stat-chip-value">@(Model.Reviews?.Count ?? 0)</div>
+            <div class="stat-chip-label">Reviews</div>
+        </div>
+    </div>
+
+    <div class="stat-chip">
+        <div class="stat-chip-icon" style="background:#EDE9FE; color:#7C3AED;">
+            <i class="bi bi-grid-1x2"></i>
+        </div>
+        <div>
+            <div class="stat-chip-value">@(Model.Services?.Count ?? 0)</div>
+            <div class="stat-chip-label">Services</div>
+        </div>
+    </div>
+
+    <div class="stat-chip">
+        <div class="stat-chip-icon" style="background:#EFF6FF; color:#2563EB;">
+            <i class="bi bi-currency-exchange icon-green"></i>
+        </div>
+        <div>
+            <div class="stat-chip-value">₦@minPrice.ToString("N0")</div>
+            <div class="stat-chip-label">From</div>
+        </div>
+    </div>
+
+</div>
+
+<div class="row g-4">
+
+    <!-- ============================================================
+         LEFT COLUMN
+    ============================================================ -->
+    <div class="col-lg-8">
+
+        <!-- ABOUT -->
+        <div class="det-card mb-4">
+            <div class="det-card-header">
+                <h5 class="det-card-title">About @Model.Name</h5>
+            </div>
+            <p class="det-desc">
+                @(string.IsNullOrEmpty(Model.Description)
+                                ? "No description provided."
+                                : Model.Description)
+            </p>
+        </div>
+
+        <!-- SERVICES -->
+        <div class="det-card mb-4">
+            <div class="det-card-header">
+                <div>
+                    <h5 class="det-card-title">Services</h5>
+                    <p class="det-card-sub">Select a service to proceed with booking</p>
+                </div>
+                <span class="badge-count">@(Model.Services?.Count ?? 0)</span>
+            </div>
+
+            @if (Model.Services != null && Model.Services.Any(s => s.IsActive))
+            {
+                <div class="services-grid">
+                    @foreach (var service in Model.Services.Where(s => s.IsActive))
+                    {
+                        <div class="service-tile" id="tile-@service.ServiceId"
+                             onclick="selectService(@service.ServiceId, '@service.Name.Replace("'", "\\'")', @service.Price)">
+
+                            <div class="service-tile-top">
+                                <div class="service-tile-icon">
+                                    <i class="bi bi-scissors"></i>
+                                </div>
+                                <span class="service-tile-price">₦@service.Price.ToString("N0")</span>
+                            </div>
+
+                            <h6 class="service-tile-name">@service.Name</h6>
+                            <p class="service-tile-desc">
+                                @(service.Description?.Length > 70
+                                                        ? service.Description.Substring(0, 70) + "..."
+                                                        : service.Description ?? "")
+                    </p>
+
+                            <div class="service-tile-footer">
+                                <span class="service-duration">
+                                    <i class="bi bi-clock me-1"></i>@service.DurationMinutes mins
+                                </span>
+                                <span class="service-select-indicator">
+                                    <i class="bi bi-check-circle-fill icon-green"></i> Selected
+                                </span>
+                            </div>
+                        </div>
+                                }
+                </div>
+            }
+            else
+            {
+                <div class="empty-box">
+                    <i class="bi bi-grid-x fs-2 mb-2"></i>
+                    <p>No active services available.</p>
+                </div>
+            }
+        </div>
+
+        <!-- BOOKING SECTION -->
+        @if (isCustomer)
+        {
+            <!-- SELECTED SERVICE -->
+            <div class="det-card mb-4" id="selectedServiceCard" style="display:none;">
+                <div class="selected-service-row">
+                    <div class="selected-service-info">
+                        <div class="selected-label">Selected Service</div>
+                        <div class="selected-name" id="selectedServiceText">—</div>
+                    </div>
+                    <div class="selected-price" id="selectedPrice">₦0</div>
+                </div>
+            </div>
+
+            <!-- DATE PICKER -->
+            <div class="det-card mb-4">
+                <div class="det-card-header">
+                    <div>
+                        <h5 class="det-card-title">Pick a Date</h5>
+                        <p class="det-card-sub">Only open business days are selectable</p>
+                    </div>
+                    <i class="bi bi-calendar3 icon-purple det-card-icon"></i>
+                </div>
+
+                <div class="date-pick-wrap">
+                    <input type="date"
+                           id="bookingDate"
+                           class="date-picker"
+                           onchange="onDateChange(this.value)" />
+                    <p class="date-note" id="dateNote">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Please select a service first, then choose a date.
+                    </p>
+                </div>
+            </div>
+
+            <!-- TIME SLOTS -->
+            <div class="det-card mb-4">
+                <div class="det-card-header">
+                    <div>
+                        <h5 class="det-card-title">Available Time Slots</h5>
+                        <p class="det-card-sub" id="slotsSubtitle">Select a date to see available times</p>
+                    </div>
+                    <i class="bi bi-clock det-card-icon"></i>
+                </div>
+
+                <div id="slotsContainer">
+                    <div class="empty-box">
+                        <i class="bi bi-calendar-event fs-2 mb-2"></i>
+                        <p>Select a date to view available slots.</p>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- REVIEWS -->
+        <div class="det-card mb-4">
+            <div class="det-card-header">
+                <div>
+                    <h5 class="det-card-title">Customer Reviews</h5>
+                    <p class="det-card-sub">
+                        @(Model.Reviews?.Count ?? 0) review@(Model.Reviews?.Count != 1 ? "s" : "")
+                        @if (avgRating > 0)
+                        {
+                            <span class="ms-2">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <i class="bi bi-star-fill @(i <= (int)avgRating ? "text-warning" : "text-muted")"
+                                       style="font-size:11px;"></i>
+                                }
+                                <span class="ms-1 fw-bold">@avgRatingStr</span>
+                            </span>
+                        }
+                    </p>
+                </div>
+                <span class="badge-count">@(Model.Reviews?.Count ?? 0)</span>
+            </div>
+
+            @if (Model.Reviews != null && Model.Reviews.Any())
+            {
+                <div class="reviews-list">
+                    @foreach (var r in Model.Reviews.OrderByDescending(x => x.CreatedAt))
+                    {
+                        <div class="review-item">
+                            <div class="review-header">
+                                <div class="review-avatar">
+                                    @r.User.FullName.Substring(0, 1).ToUpper()
+                                </div>
+                                <div class="review-meta">
+                                    <div class="review-author">@r.User.FullName</div>
+                                    <div class="review-date">
+                                        @r.CreatedAt?.ToString("dd MMM yyyy")
+                                    </div>
+                                </div>
+                                <div class="review-stars ms-auto">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        <i class="bi bi-star-fill @(i <= (r.Rating ?? 0) ? "text-warning" : "text-muted")"
+                                           style="font-size:12px;"></i>
+                                    }
+                                </div>
+                            </div>
+                            @if (!string.IsNullOrEmpty(r.Comment))
+                            {
+                                <p class="review-comment">@r.Comment</p>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty-box">
+                    <i class="bi bi-chat-square-heart fs-2 mb-2"></i>
+                    <p>No reviews yet. Be the first!</p>
+                </div>
+            }
+        </div>
+
+        <!-- REVIEW FORM -->
+        @if (isCustomer && !hasReviewed)
+        {
+            <div class="det-card mb-4">
+                <div class="det-card-header">
+                    <div>
+                        <h5 class="det-card-title">Leave a Review</h5>
+                        <p class="det-card-sub">Share your experience</p>
+                    </div>
+                    <i class="bi bi-pencil-square det-card-icon"></i>
+                </div>
+
+                <form method="post"
+                      asp-controller="Review"
+                      asp-action="AddReview">
+
+                    <input type="hidden" name="businessId" value="@Model.BusinessId" />
+
+                    <!-- STAR RATING -->
+                    <div class="mb-4">
+                        <label class="review-form-label">Your Rating</label>
+                        <div class="star-picker" id="starPicker">
+                            @for (int i = 5; i >= 1; i--)
+                            {
+                                <input type="radio" name="rating" id="star@i" value="@i" @(i == 5 ? "checked" : "") />
+                                <label for="star@i"><i class="bi bi-star-fill icon-gold"></i></label>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- COMMENT -->
+                    <div class="mb-4">
+                        <label class="review-form-label">Your Comment</label>
+                        <textarea name="comment"
+                              rows="4"
+                              class="review-textarea"
+                              placeholder="What did you like? What could be better?"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-submit-review">
+                        <i class="bi bi-send me-2"></i>Submit Review
+                    </button>
+
+                </form>
+            </div>
+        }
+        else if (isCustomer && hasReviewed)
+        {
+            <div class="already-reviewed">
+                <i class="bi bi-check-circle-fill text-success me-2"></i>
+                You have already reviewed this business. Thank you!
+            </div>
+        }
+
+    </div>
+
+    <!-- ============================================================
+         RIGHT COLUMN — STICKY SIDEBAR
+    ============================================================ -->
+    <div class="col-lg-4">
+        <div class="details-sidebar">
+
+            <!-- BOOKING SUMMARY -->
+            <div class="sidebar-card mb-3">
+                <h6 class="sidebar-card-title">Booking Summary</h6>
+
+                <div class="summary-row">
+                    <span>Service</span>
+                    <span id="summaryService" class="summary-val">—</span>
+                </div>
+                <div class="summary-row">
+                    <span>Date</span>
+                    <span id="summaryDate" class="summary-val">—</span>
+                </div>
+                <div class="summary-row">
+                    <span>Time</span>
+                    <span id="summaryTime" class="summary-val">—</span>
+                </div>
+                <div class="summary-total">
+                    <span>Total</span>
+                    <span id="summaryTotal">₦0</span>
+                </div>
+            </div>
+
+            <!-- BUSINESS CONTACT -->
+            <div class="sidebar-card mb-3">
+                <h6 class="sidebar-card-title">Contact Info</h6>
+                <div class="contact-item">
+                    <i class="bi bi-telephone"></i>
+                    <span>@(Model.PhoneNumber ?? "Not provided")</span>
+                </div>
+                <div class="contact-item">
+                    <i class="bi bi-envelope"></i>
+                    <span>@Model.Email</span>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.Location))
+                {
+                    <div class="contact-item">
+                        <i class="bi bi-geo-alt"></i>
+                        <span>@Model.Location</span>
+                    </div>
+                }
+            </div>
+
+            <!-- BACK BUTTON -->
+            <a href="/Home/Index" class="sidebar-back-btn">
+                <i class="bi bi-arrow-left me-2"></i>Back to Listings
+            </a>
+
+        </div>
+    </div>
+
+</div>
+
+<style>
+    /* ============================================================
+           HERO
+        ============================================================ */
+    .details-hero {
+        position: relative;
+        height: 360px;
+        border-radius: 22px;
+        overflow: hidden;
+    }
+
+    .details-hero-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 6s ease;
+    }
+
+    .details-hero:hover .details-hero-img {
+        transform: scale(1.04);
+    }
+
+    .details-hero-placeholder {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+    }
+
+    .details-hero-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.2) 60%, transparent 100%);
+    }
+
+    .details-hero-content {
+        position: absolute;
+        bottom: 28px;
+        left: 28px;
+        right: 28px;
+        color: #fff;
+    }
+
+    .hero-cat-badge {
+        background: rgba(255,255,255,0.18);
+        border: 1px solid rgba(255,255,255,0.25);
+        color: #fff;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        backdrop-filter: blur(6px);
+    }
+
+    .details-hero-title {
+        font-size: 2.2rem;
+        font-weight: 800;
+        color: #fff;
+        margin: 8px 0 10px;
+        letter-spacing: -0.5px;
+    }
+
+    .details-hero-meta {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+        font-size: 13px;
+        color: rgba(255,255,255,0.82);
+    }
+
+    .hero-status-badge {
+        display: flex;
+        align-items: center;
+        background: rgba(255,255,255,0.15);
+        border: 1px solid rgba(255,255,255,0.2);
+        color: #fff;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 600;
+        backdrop-filter: blur(6px);
+    }
+
+    .hero-fav-btn {
+        display: flex;
+        align-items: center;
+        background: rgba(239,68,68,0.15);
+        border: 1px solid rgba(239,68,68,0.3);
+        color: #FCA5A5;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+        backdrop-filter: blur(6px);
+    }
+
+        .hero-fav-btn:hover {
+            background: #EF4444;
+            color: #fff;
+            border-color: #EF4444;
+        }
+
+    /* ============================================================
+           STATS ROW
+        ============================================================ */
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+    }
+
+    .stat-chip {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .stat-chip-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+    }
+
+    .stat-chip-value {
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        line-height: 1;
+    }
+
+    .stat-chip-label {
+        font-size: 11px;
+        color: var(--text-muted, #6B7280);
+        margin-top: 2px;
+    }
+
+    /* ============================================================
+           DET CARD
+        ============================================================ */
+    .det-card {
+        background: var(--surface, #fff);
+        border-radius: 18px;
+        padding: 24px;
+        border: 1px solid var(--border, #E5E7EB);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .det-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 20px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border, #E5E7EB);
+    }
+
+    .det-card-title {
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        margin-bottom: 2px;
+    }
+
+    .det-card-sub {
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+        margin: 0;
+    }
+
+    .det-card-icon {
+        font-size: 1.3rem;
+        color: #7C3AED;
+        opacity: 0.5;
+    }
+
+    .badge-count {
+        background: #EDE9FE;
+        color: #7C3AED;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 20px;
+    }
+
+    .det-desc {
+        font-size: 14px;
+        color: var(--text-muted, #6B7280);
+        line-height: 1.75;
+        margin: 0;
+    }
+
+    /* ============================================================
+           SERVICES GRID
+        ============================================================ */
+    .services-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 14px;
+    }
+
+    .service-tile {
+        border: 2px solid var(--border, #E5E7EB);
+        border-radius: 14px;
+        padding: 18px;
+        cursor: pointer;
+        transition: all 0.2s;
+        background: var(--surface-2, #FAFAFA);
+        position: relative;
+    }
+
+        .service-tile:hover {
+            border-color: #7C3AED;
+            background: #F5F3FF;
+            transform: translateY(-2px);
+        }
+
+        .service-tile.selected {
+            border-color: #7C3AED;
+            background: #F5F3FF;
+            box-shadow: 0 0 0 3px rgba(124,58,237,0.15);
+        }
+
+    .service-tile-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 10px;
+    }
+
+    .service-tile-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: #EDE9FE;
+        color: #7C3AED;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+    }
+
+    .service-tile.selected .service-tile-icon {
+        background: #7C3AED;
+        color: #fff;
+    }
+
+    .service-tile-price {
+        font-size: 14px;
+        font-weight: 800;
+        color: #7C3AED;
+    }
+
+    .service-tile-name {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+        margin-bottom: 4px;
+    }
+
+    .service-tile-desc {
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 12px;
+        line-height: 1.5;
+    }
+
+    .service-tile-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .service-duration {
+        font-size: 11px;
+        font-weight: 600;
+        color: #10B981;
+        background: #ECFDF5;
+        padding: 3px 8px;
+        border-radius: 20px;
+    }
+
+    .service-select-indicator {
+        font-size: 11px;
+        font-weight: 700;
+        color: #7C3AED;
+        display: none;
+    }
+
+    .service-tile.selected .service-select-indicator {
+        display: block;
+    }
+
+    /* ============================================================
+           SELECTED SERVICE BANNER
+        ============================================================ */
+    .selected-service-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: linear-gradient(135deg, #F5F3FF, #EDE9FE);
+        border-radius: 12px;
+        padding: 16px 20px;
+    }
+
+    .selected-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #7C3AED;
+        margin-bottom: 3px;
+    }
+
+    .selected-name {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+    }
+
+    .selected-price {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: #7C3AED;
+    }
+
+    /* ============================================================
+           DATE PICKER
+        ============================================================ */
+    .date-pick-wrap {
+    }
+
+    .date-picker {
+        width: 100%;
+        padding: 12px 16px;
+        border-radius: 12px;
+        border: 1.5px solid var(--border, #E5E7EB);
+        font-size: 14px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background: var(--surface-2, #FAFAFA);
+        color: var(--text-main);
+        transition: border-color 0.2s;
+        max-width: 280px;
+    }
+
+        .date-picker:focus {
+            border-color: #7C3AED;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(124,58,237,0.12);
+        }
+
+    .date-note {
+        font-size: 12px;
+        color: var(--text-muted, #9CA3AF);
+        margin-top: 10px;
+        margin-bottom: 0;
+    }
+
+    /* ============================================================
+           SLOTS
+        ============================================================ */
+    .slots-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 12px;
+    }
+
+    .slot-tile {
+        border: 2px solid var(--border, #E5E7EB);
+        border-radius: 12px;
+        padding: 16px 12px;
+        text-align: center;
+        background: var(--surface-2, #FAFAFA);
+        transition: all 0.2s;
+    }
+
+        .slot-tile:hover {
+            border-color: #7C3AED;
+            background: #F5F3FF;
+        }
+
+    .slot-time {
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        margin-bottom: 10px;
+        display: block;
+    }
+
+    .slot-book-btn {
+        display: block;
+        width: 100%;
+        padding: 9px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+        border: none;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+        .slot-book-btn:hover {
+            opacity: 0.9;
+            color: #fff;
+        }
+
+    /* ============================================================
+           REVIEWS
+        ============================================================ */
+    .reviews-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .review-item {
+        padding: 16px;
+        border-radius: 14px;
+        background: var(--surface-2, #F8F9FC);
+        border: 1px solid var(--border, #E5E7EB);
+    }
+
+    .review-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+    }
+
+    .review-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+
+    .review-author {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+    }
+
+    .review-date {
+        font-size: 11px;
+        color: var(--text-muted, #6B7280);
+    }
+
+    .review-comment {
+        font-size: 13px;
+        color: var(--text-muted, #6B7280);
+        line-height: 1.6;
+        margin: 0;
+    }
+
+    /* ============================================================
+           REVIEW FORM
+        ============================================================ */
+    .review-form-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-muted, #6B7280);
+        display: block;
+        margin-bottom: 10px;
+    }
+
+    /* CSS-only star picker */
+    .star-picker {
+        display: flex;
+        flex-direction: row-reverse;
+        gap: 4px;
+        width: fit-content;
+    }
+
+        .star-picker input {
+            display: none;
+        }
+
+        .star-picker label {
+            font-size: 1.6rem;
+            color: #D1D5DB;
+            cursor: pointer;
+            transition: color 0.15s;
+        }
+
+            .star-picker input:checked ~ label,
+            .star-picker label:hover,
+            .star-picker label:hover ~ label {
+                color: #F59E0B;
+            }
+
+    .review-textarea {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1.5px solid var(--border, #E5E7EB);
+        font-size: 14px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background: var(--surface-2, #FAFAFA);
+        color: var(--text-main);
+        resize: vertical;
+        transition: border-color 0.2s;
+    }
+
+        .review-textarea:focus {
+            border-color: #7C3AED;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(124,58,237,0.12);
+        }
+
+    .btn-submit-review {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 24px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        transition: all 0.2s;
+    }
+
+        .btn-submit-review:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+    .already-reviewed {
+        background: #ECFDF5;
+        border: 1px solid #A7F3D0;
+        border-radius: 14px;
+        padding: 16px 20px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #065F46;
+        margin-bottom: 16px;
+    }
+
+    /* ============================================================
+           RIGHT SIDEBAR
+        ============================================================ */
+    .details-sidebar {
+        position: sticky;
+        top: 90px;
+    }
+
+    .sidebar-card {
+        background: var(--surface, #fff);
+        border-radius: 16px;
+        padding: 20px;
+        border: 1px solid var(--border, #E5E7EB);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .sidebar-card-title {
+        font-size: 13px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border, #E5E7EB);
+    }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--border, #E5E7EB);
+        color: var(--text-muted, #6B7280);
+    }
+
+    .summary-val {
+        font-weight: 600;
+        color: var(--text-main, #111827);
+        text-align: right;
+        max-width: 60%;
+    }
+
+    .summary-total {
+        display: flex;
+        justify-content: space-between;
+        font-size: 15px;
+        font-weight: 800;
+        padding-top: 12px;
+        color: var(--text-main, #111827);
+    }
+
+        .summary-total span:last-child {
+            color: #7C3AED;
+        }
+
+    .contact-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        font-size: 13px;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 10px;
+    }
+
+        .contact-item i {
+            color: #7C3AED;
+            font-size: 15px;
+            margin-top: 1px;
+            flex-shrink: 0;
+        }
+
+    .sidebar-back-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 12px;
+        border-radius: 12px;
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-muted, #6B7280);
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .sidebar-back-btn:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+    /* Empty box */
+    .empty-box {
+        text-align: center;
+        padding: 36px 20px;
+        color: var(--text-muted, #9CA3AF);
+        font-size: 14px;
+    }
+
+    /* Dark mode */
+    body.dark-mode .det-card,
+    body.dark-mode .sidebar-card,
+    body.dark-mode .stat-chip {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .service-tile,
+    body.dark-mode .slot-tile,
+    body.dark-mode .review-item {
+        background: #161C2D;
+        border-color: #2D3748;
+    }
+
+        body.dark-mode .service-tile:hover,
+        body.dark-mode .service-tile.selected {
+            background: #2E1065;
+            border-color: #7C3AED;
+        }
+
+    body.dark-mode .date-picker,
+    body.dark-mode .review-textarea {
+        background: #161C2D;
+        border-color: #2D3748;
+        color: #F1F5F9;
+    }
+
+    body.dark-mode .selected-service-row {
+        background: linear-gradient(135deg, #2E1065, #1E1044);
+    }
+
+    @@media (max-width: 768px) {
+        .stats-row {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .details-hero {
+            height: 260px;
+        }
+
+        .details-hero-title {
+            font-size: 1.5rem;
+        }
+
+        .details-hero-meta {
+            gap: 8px;
+            font-size: 12px;
+        }
+    }
+</style>
+
+<script>
+    const businessId    = @Model.BusinessId;
+    let selectedSvcId   = 0;
+    let selectedSvcName = '';
+    let selectedSvcPrice= 0;
+    let selectedSlotId  = 0;
+    let selectedTime    = '';
+
+    // =====================================================
+    // SELECT SERVICE
+    // =====================================================
+    function selectService(id, name, price) {
+        // Deselect all tiles
+        document.querySelectorAll('.service-tile').forEach(t => t.classList.remove('selected'));
+
+        // Select clicked tile
+        const tile = document.getElementById('tile-' + id);
+        if (tile) tile.classList.add('selected');
+
+        selectedSvcId    = id;
+        selectedSvcName  = name;
+        selectedSvcPrice = price;
+
+        // Update selected service card
+        document.getElementById('selectedServiceText').textContent = name;
+        document.getElementById('selectedPrice').textContent       = '₦' + price.toLocaleString();
+        document.getElementById('selectedServiceCard').style.display = 'block';
+
+        // Update summary sidebar
+        document.getElementById('summaryService').textContent = name;
+        document.getElementById('summaryTotal').textContent   = '₦' + price.toLocaleString();
+
+        // Update date note
+        document.getElementById('dateNote').innerHTML =
+            '<i class="bi bi-check-circle-fill text-success me-1"></i> Service selected — now pick a date.';
+    }
+
+    // =====================================================
+    // DATE CHANGE
+    // =====================================================
+    function onDateChange(date) {
+        if (!selectedSvcId) {
+            alert('Please select a service first.');
+            document.getElementById('bookingDate').value = '';
+            return;
+        }
+
+        // Update summary
+        const d = new Date(date + 'T00:00:00');
+        document.getElementById('summaryDate').textContent =
+            d.toLocaleDateString('en-NG', { weekday:'short', month:'short', day:'numeric' });
+
+        loadSlots(date);
+    }
+
+    // =====================================================
+    // LOAD SLOTS
+    // =====================================================
+    function loadSlots(date) {
+        const container = document.getElementById('slotsContainer');
+
+        container.innerHTML = `
+            <div class="text-center py-4">
+                <div class="spinner-border text-primary" style="width:2rem;height:2rem;"></div>
+                <p class="mt-2 text-muted" style="font-size:13px;">Loading slots...</p>
+            </div>`;
+
+        fetch(`/Business/GetSlots?businessId=${businessId}&date=${date}`)
+            .then(res => res.json())
+            .then(data => {
+                container.innerHTML = '';
+
+                if (!data || data.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-box">
+                            <i class="bi bi-calendar-x fs-2 mb-2"></i>
+                            <p>No available slots for this date.<br>
+                               <small>Try a different day.</small>
+                            </p>
+                        </div>`;
+                    document.getElementById('slotsSubtitle').textContent =
+                        'No slots available for selected date';
+                    return;
+                }
+
+                document.getElementById('slotsSubtitle').textContent =
+                    data.length + ' slot' + (data.length !== 1 ? 's' : '') + ' available';
+
+                const grid = document.createElement('div');
+                grid.className = 'slots-grid';
+
+                data.forEach(slot => {
+                    const tile = document.createElement('div');
+                    tile.className = 'slot-tile';
+                    tile.innerHTML = `
+                        <span class="slot-time">${slot.time}</span>
+                        <form action="/Payment/InitializePayment" method="post" style="margin:0;">
+                            <input type="hidden" name="slotId"     value="${slot.slotId}" />
+                            <input type="hidden" name="serviceId"   value="${selectedSvcId}" />
+                            <input type="hidden" name="businessId"  value="${businessId}" />
+                            <button type="submit"
+                                    class="slot-book-btn"
+                                    onclick="updateSummaryTime('${slot.time}')">
+                                Book Now
+                            </button>
+                        </form>`;
+                    grid.appendChild(tile);
+                });
+
+                container.appendChild(grid);
+            })
+            .catch(() => {
+                container.innerHTML = `
+                    <div class="empty-box">
+                        <i class="bi bi-wifi-off fs-2 mb-2"></i>
+                        <p>Failed to load slots. Please try again.</p>
+                    </div>`;
+            });
+    }
+
+    // =====================================================
+    // UPDATE SUMMARY TIME
+    // =====================================================
+    function updateSummaryTime(time) {
+        document.getElementById('summaryTime').textContent = time;
+    }
+
+    // =====================================================
+    // BLOCK PAST DATES ON LOAD
+    // =====================================================
+    document.addEventListener('DOMContentLoaded', function () {
+        const dateInput = document.getElementById('bookingDate');
+        if (!dateInput) return;
+
+        const today = new Date();
+        const yyyy  = today.getFullYear();
+        const mm    = String(today.getMonth() + 1).padStart(2, '0');
+        const dd    = String(today.getDate()).padStart(2, '0');
+        dateInput.min = `${yyyy}-${mm}-${dd}`;
+
+        // Load available days to visually guide user
+        fetch(`/Business/GetAvailableDays?businessId=${businessId}`)
+            .then(res => res.json())
+            .then(days => {
+                dateInput.addEventListener('change', function () {
+                    const d   = new Date(this.value + 'T00:00:00');
+                    const day = d.getDay();
+
+                    if (!days.includes(day)) {
+                        alert('This business is closed on the selected day. Please pick another date.');
+                        this.value = '';
+                        document.getElementById('slotsContainer').innerHTML = `
+                            <div class="empty-box">
+                                <i class="bi bi-calendar-x fs-2 mb-2"></i>
+                                <p>Business is closed on that day.</p>
+                            </div>`;
+                        document.getElementById('summaryDate').textContent = '—';
+                    }
+                });
+            });
+    });
+</script>

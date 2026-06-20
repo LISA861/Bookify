@@ -1,0 +1,678 @@
+﻿@model List<Bookify.Models.TimeSlot>
+
+@{
+    ViewData["Title"] = "Manage Slots";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    int totalSlots = Model.Count;
+    int availableSlots = Model.Count(s => s.IsBooked != true);
+    int bookedSlots = Model.Count(s => s.IsBooked == true);
+
+    // Group slots by date for organized display
+    var grouped = Model
+        .GroupBy(s => s.SlotDate)
+        .OrderBy(g => g.Key)
+        .ToList();
+}
+
+<!-- ============================================================
+     HEADER
+============================================================ -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h4 class="fw-bold mb-1" style="color:var(--text-main);">Manage Slots</h4>
+        <p class="mb-0" style="font-size:13px; color:var(--text-muted);">
+            Create and manage your booking availability
+        </p>
+    </div>
+    <a href="/Business/Dashboard" class="ms-back-btn">
+        <i class="bi bi-arrow-left me-2"></i>Dashboard
+    </a>
+</div>
+
+<!-- ============================================================
+     STATS
+============================================================ -->
+<div class="ms-stats mb-4">
+
+    <div class="ms-stat">
+        <div class="ms-stat-icon" style="background:#EDE9FE; color:#7C3AED;">
+            <i class="bi bi-clock-history"></i>
+        </div>
+        <div>
+            <div class="ms-stat-value">@totalSlots</div>
+            <div class="ms-stat-label">Total Slots</div>
+        </div>
+    </div>
+
+    <div class="ms-stat">
+        <div class="ms-stat-icon" style="background:#F0FDF4; color:#16A34A;">
+            <i class="bi bi-calendar-check"></i>
+        </div>
+        <div>
+            <div class="ms-stat-value">@availableSlots</div>
+            <div class="ms-stat-label">Available</div>
+        </div>
+    </div>
+
+    <div class="ms-stat">
+        <div class="ms-stat-icon" style="background:#FEF2F2; color:#DC2626;">
+            <i class="bi bi-lock"></i>
+        </div>
+        <div>
+            <div class="ms-stat-value">@bookedSlots</div>
+            <div class="ms-stat-label">Booked</div>
+        </div>
+    </div>
+
+    <div class="ms-stat">
+        <div class="ms-stat-icon" style="background:#FFF7ED; color:#EA580C;">
+            <i class="bi bi-calendar3 icon-purple icon-purple"></i>
+        </div>
+        <div>
+            <div class="ms-stat-value">@grouped.Count</div>
+            <div class="ms-stat-label">Days with Slots</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ============================================================
+     QUICK ACTIONS
+============================================================ -->
+<div class="ms-actions mb-5">
+
+    <a href="/Business/CreateSlot" class="ms-action-card">
+        <div class="ms-action-icon" style="background:#EDE9FE; color:#7C3AED;">
+            <i class="bi bi-plus-circle"></i>
+        </div>
+        <div class="ms-action-label">Add Single Slot</div>
+        <div class="ms-action-sub">Create one time slot</div>
+    </a>
+
+    <a href="/Business/SetHours" class="ms-action-card">
+        <div class="ms-action-icon" style="background:#FFF7ED; color:#EA580C;">
+            <i class="bi bi-alarm"></i>
+        </div>
+        <div class="ms-action-label">Working Hours</div>
+        <div class="ms-action-sub">Set open/close times</div>
+    </a>
+
+    <a href="/Business/GenerateSlots" class="ms-action-card">
+        <div class="ms-action-icon" style="background:#ECFEFF; color:#0891B2;">
+            <i class="bi bi-calendar-week"></i>
+        </div>
+        <div class="ms-action-label">Generate Slots</div>
+        <div class="ms-action-sub">Custom date range</div>
+    </a>
+
+</div>
+
+<!-- ============================================================
+     SLOT LIST
+============================================================ -->
+@if (!Model.Any())
+{
+    <div class="ms-empty">
+        <div class="ms-empty-icon">🗓️</div>
+        <h5 class="ms-empty-title">No slots created yet</h5>
+        <p class="ms-empty-sub">
+            Create your first time slot or use Auto Generate to
+            fill your schedule based on your working hours.
+        </p>
+        <div class="d-flex gap-3 justify-content-center flex-wrap">
+            <a href="/Business/GenerateWeeklySlots" class="ms-btn-generate">
+                <i class="bi bi-lightning-charge me-2"></i>Auto Generate
+            </a>
+            <a href="/Business/CreateSlot" class="ms-btn-add">
+                <i class="bi bi-plus-lg me-2"></i>Add Single Slot
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- GROUP BY DATE -->
+    @foreach (var group in grouped)
+    {
+        var dayAvailable = group.Count(s => s.IsBooked != true);
+        var dayBooked = group.Count(s => s.IsBooked == true);
+        var isPast = group.Key < DateOnly.FromDateTime(DateTime.Today);
+        var isToday = group.Key == DateOnly.FromDateTime(DateTime.Today);
+
+        <div class="ms-day-group mb-4">
+
+            <!-- DAY HEADER -->
+            <div class="ms-day-header">
+                <div class="ms-day-info">
+                    <div class="ms-day-name">
+                        @if (isToday)
+                        {
+                            <span class="ms-today-badge">Today</span>
+                        }
+                        @group.Key.ToString("dddd, MMMM d yyyy")
+                        @if (isPast)
+                        {
+                            <span class="ms-past-badge">Past</span>
+                        }
+                    </div>
+                    <div class="ms-day-meta">
+                        <span class="ms-day-chip chip-avail">
+                            <i class="bi bi-check-circle me-1"></i>@dayAvailable available
+                        </span>
+                        @if (dayBooked > 0)
+                        {
+                            <span class="ms-day-chip chip-booked">
+                                <i class="bi bi-lock me-1"></i>@dayBooked booked
+                            </span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLOT TILES -->
+            <div class="ms-slot-grid">
+                @foreach (var slot in group.OrderBy(s => s.SlotTime))
+                {
+                    <div class="ms-slot-tile @(slot.IsBooked == true ? "slot-booked" : isPast ? "slot-past" : "slot-available")">
+
+                        <div class="ms-slot-time">
+                            @slot.SlotTime.ToString("hh:mm tt")
+                        </div>
+
+                        <div class="ms-slot-status">
+                            @if (slot.IsBooked == true)
+                            {
+                                <span class="ms-slot-badge badge-booked">
+                                    <i class="bi bi-lock-fill me-1"></i>Booked
+                                </span>
+                            }
+                            else if (isPast)
+                            {
+                                <span class="ms-slot-badge badge-past">
+                                    <i class="bi bi-clock-history me-1"></i>Past
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="ms-slot-badge badge-available">
+                                    <i class="bi bi-check-circle me-1"></i>Open
+                                </span>
+                            }
+                        </div>
+
+                        @if (slot.IsBooked != true)
+                        {
+                            <form asp-controller="Business"
+                                  asp-action="DeleteSlot"
+                                  asp-route-id="@slot.SlotId"
+                                  method="post"
+                                  onsubmit="return confirm('Delete this slot?')"
+                                  class="ms-slot-delete-form">
+                                <button type="submit" class="ms-slot-delete" title="Delete slot">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <div class="ms-slot-locked" title="Cannot delete a booked slot">
+                                <i class="bi bi-lock-fill"></i>
+                            </div>
+                        }
+
+                    </div>
+                }
+            </div>
+
+        </div>
+    }
+
+    <!-- RESULT FOOTER -->
+    <div class="ms-footer">
+        <span>@totalSlots total slot@(totalSlots != 1 ? "s" : "") across @grouped.Count day@(grouped.Count != 1 ? "s" : "")</span>
+        <a href="/Business/GenerateWeeklySlots" class="ms-btn-generate" style="font-size:12px; padding:8px 14px;">
+            <i class="bi bi-lightning-charge me-1"></i>Generate More
+        </a>
+    </div>
+}
+
+<style>
+    /* ============================================================
+           BACK BUTTON
+        ============================================================ */
+    .ms-back-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 18px;
+        border-radius: 12px;
+        background: var(--surface, #fff);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-muted, #6B7280);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .ms-back-btn:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+    /* ============================================================
+           STATS
+        ============================================================ */
+    .ms-stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+    }
+
+    .ms-stat {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .ms-stat-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        flex-shrink: 0;
+    }
+
+    .ms-stat-value {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        line-height: 1;
+    }
+
+    .ms-stat-label {
+        font-size: 11px;
+        color: var(--text-muted, #6B7280);
+        margin-top: 2px;
+    }
+
+    /* ============================================================
+           QUICK ACTIONS
+        ============================================================ */
+    .ms-actions {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+    }
+
+    .ms-action-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 22px 14px;
+        background: var(--surface, #fff);
+        border: 1.5px solid var(--border, #E5E7EB);
+        border-radius: 16px;
+        text-decoration: none;
+        text-align: center;
+        transition: all 0.2s;
+    }
+
+        .ms-action-card:hover {
+            border-color: #7C3AED;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(124,58,237,0.12);
+        }
+
+    .ms-action-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+    }
+
+    .ms-action-label {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+    }
+
+    .ms-action-sub {
+        font-size: 11px;
+        color: var(--text-muted, #9CA3AF);
+    }
+
+    /* ============================================================
+           EMPTY STATE
+        ============================================================ */
+    .ms-empty {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 20px;
+        padding: 60px 30px;
+        text-align: center;
+    }
+
+    .ms-empty-icon {
+        font-size: 3rem;
+        margin-bottom: 14px;
+    }
+
+    .ms-empty-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 8px;
+    }
+
+    .ms-empty-sub {
+        font-size: 14px;
+        color: var(--text-muted);
+        margin-bottom: 24px;
+        max-width: 340px;
+        margin-left: auto;
+        margin-right: auto;
+        line-height: 1.6;
+    }
+
+    .ms-btn-generate {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 20px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+        box-shadow: 0 4px 12px rgba(124,58,237,0.3);
+    }
+
+        .ms-btn-generate:hover {
+            opacity: .9;
+            color: #fff;
+        }
+
+    .ms-btn-add {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 20px;
+        border-radius: 12px;
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-main, #111827);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .ms-btn-add:hover {
+            background: var(--border);
+        }
+
+    /* ============================================================
+           DAY GROUP
+        ============================================================ */
+    .ms-day-group {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .ms-day-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        background: var(--surface-2, #F8F9FC);
+        border-bottom: 1px solid var(--border, #E5E7EB);
+    }
+
+    .ms-day-name {
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+
+    .ms-today-badge {
+        background: #7C3AED;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 20px;
+    }
+
+    .ms-past-badge {
+        background: var(--surface-2, #F3F4F6);
+        color: var(--text-muted, #9CA3AF);
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 20px;
+        border: 1px solid var(--border, #E5E7EB);
+    }
+
+    .ms-day-meta {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .ms-day-chip {
+        display: inline-flex;
+        align-items: center;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 20px;
+    }
+
+    .chip-avail {
+        background: #F0FDF4;
+        color: #16A34A;
+    }
+
+    .chip-booked {
+        background: #FEF2F2;
+        color: #DC2626;
+    }
+
+    /* ============================================================
+           SLOT GRID
+        ============================================================ */
+    .ms-slot-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+        padding: 16px 20px;
+    }
+
+    .ms-slot-tile {
+        border-radius: 12px;
+        padding: 14px;
+        border: 1.5px solid var(--border, #E5E7EB);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        position: relative;
+        transition: all 0.2s;
+    }
+
+    .slot-available {
+        background: var(--surface-2, #FAFAFA);
+        border-color: var(--border, #E5E7EB);
+    }
+
+        .slot-available:hover {
+            border-color: #7C3AED;
+            background: #F5F3FF;
+        }
+
+    .slot-booked {
+        background: #FEF2F2;
+        border-color: #FECACA;
+        opacity: 0.85;
+    }
+
+    .slot-past {
+        background: var(--surface-2, #F3F4F6);
+        border-color: var(--border, #E5E7EB);
+        opacity: 0.6;
+    }
+
+    .ms-slot-time {
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+    }
+
+    .ms-slot-badge {
+        display: inline-flex;
+        align-items: center;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 20px;
+    }
+
+    .badge-available {
+        background: #ECFDF5;
+        color: #16A34A;
+    }
+
+    .badge-booked {
+        background: #FEF2F2;
+        color: #DC2626;
+    }
+
+    .badge-past {
+        background: #F3F4F6;
+        color: #9CA3AF;
+    }
+
+    .ms-slot-delete-form {
+        margin-top: auto;
+    }
+
+    .ms-slot-delete {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #FEF2F2;
+        border: none;
+        color: #DC2626;
+        font-size: 13px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+    }
+
+        .ms-slot-delete:hover {
+            background: #DC2626;
+            color: #fff;
+        }
+
+    .ms-slot-locked {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: var(--surface-2, #F3F4F6);
+        color: #9CA3AF;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: auto;
+    }
+
+    /* ============================================================
+           FOOTER
+        ============================================================ */
+    .ms-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 4px;
+        font-size: 13px;
+        color: var(--text-muted, #6B7280);
+    }
+
+    /* ============================================================
+           DARK MODE
+        ============================================================ */
+    body.dark-mode .ms-stat,
+    body.dark-mode .ms-action-card,
+    body.dark-mode .ms-empty,
+    body.dark-mode .ms-day-group {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .ms-day-header {
+        background: #161C2D;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .ms-slot-tile {
+        background: #161C2D;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .slot-available:hover {
+        background: #2E1065;
+        border-color: #7C3AED;
+    }
+
+    body.dark-mode .slot-booked {
+        background: #7F1D1D;
+        border-color: #991B1B;
+    }
+
+    body.dark-mode .slot-past {
+        background: #1E2435;
+    }
+
+    body.dark-mode .ms-back-btn,
+    body.dark-mode .ms-btn-add {
+        background: #1E2435;
+        border-color: #2D3748;
+        color: #94A3B8;
+    }
+
+    @@media (max-width: 768px) {
+        .ms-stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .ms-actions {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .ms-slot-grid {
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        }
+    }
+</style>

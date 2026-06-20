@@ -1,0 +1,499 @@
+﻿@model Bookify.ViewModels.EditProfileViewModel
+
+@{
+    ViewData["Title"] = "Edit Profile";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    bool isBusiness = User.IsInRole("Business");
+
+    string initials = Model.FullName?.Length > 1
+                        ? Model.FullName.Substring(0, 2).ToUpper()
+                        : Model.FullName?.ToUpper() ?? "?";
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-8 col-lg-10 col-12">
+
+        <!-- PAGE HEADER -->
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <div>
+                <h4 class="fw-bold mb-1" style="color: var(--text-main);">Edit Profile</h4>
+                <p class="mb-0" style="color: var(--text-muted); font-size: 14px;">
+                    Update your @(isBusiness ? "business" : "account") information
+                </p>
+            </div>
+            <a href="/Account/Profile"
+               class="btn btn-outline-secondary rounded-3 fw-semibold"
+               style="font-size: 13px;">
+                <i class="bi bi-arrow-left me-1"></i> Back to Profile
+            </a>
+        </div>
+
+        <!-- FORM CARD -->
+        <div class="edit-card">
+
+            <form asp-action="EditProfile"
+                  method="post"
+                  enctype="multipart/form-data"
+                  novalidate>
+
+                <!-- =====================================================
+                     AVATAR SECTION
+                ===================================================== -->
+                <div class="avatar-section">
+
+                    <div class="avatar-preview-wrap">
+                        @if (!string.IsNullOrEmpty(Model.ExistingImage))
+                        {
+                            <img src="@Url.Content(Model.ExistingImage)"
+                                 class="avatar-preview"
+                                 id="avatarPreview"
+                                 alt="Profile" />
+                        }
+                        else
+                        {
+                            <div class="avatar-initials-preview" id="avatarInitials">
+                                @initials
+                            </div>
+                            <img src=""
+                                 class="avatar-preview"
+                                 id="avatarPreview"
+                                 style="display:none;"
+                                 alt="Profile" />
+                        }
+
+                        <!-- Camera overlay -->
+                        <label for="profileImageInput" class="avatar-overlay">
+                            <i class="bi bi-camera-fill"></i>
+                        </label>
+                    </div>
+
+                    <div>
+                        <p class="avatar-label">Profile Photo</p>
+                        <p class="avatar-hint">JPG, PNG or WEBP · Max 5MB</p>
+                        <label for="profileImageInput" class="btn-upload">
+                            <i class="bi bi-upload me-2"></i>Upload Photo
+                        </label>
+                        <input asp-for="ProfileImage"
+                               type="file"
+                               id="profileImageInput"
+                               accept="image/*"
+                               style="display:none;"
+                               onchange="previewImage(this)" />
+                        <span asp-validation-for="ProfileImage" class="text-danger d-block mt-1"></span>
+                    </div>
+
+                </div>
+
+                <div class="form-divider"></div>
+
+                <!-- =====================================================
+                     FORM FIELDS
+                ===================================================== -->
+                <div class="row g-4">
+
+                    <!-- NAME -->
+                    <div class="col-md-6">
+                        <label class="edit-label">
+                            <i class="bi bi-person"></i>
+                            @(isBusiness ? "Business Name" : "Full Name")
+                        </label>
+                        <input asp-for="FullName"
+                               class="edit-input"
+                               placeholder="@(isBusiness ? "Your business name" : "Your full name")" />
+                        <span asp-validation-for="FullName" class="text-danger"></span>
+                    </div>
+
+                    <!-- EMAIL -->
+                    <div class="col-md-6">
+                        <label class="edit-label">
+                            <i class="bi bi-envelope"></i>
+                            Email Address
+                        </label>
+                        <input asp-for="Email"
+                               class="edit-input"
+                               placeholder="you@example.com" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <!-- PHONE -->
+                    <div class="col-md-6">
+                        <label class="edit-label">
+                            <i class="bi bi-telephone"></i>
+                            Phone Number
+                        </label>
+                        <input asp-for="PhoneNumber"
+                               class="edit-input"
+                               placeholder="+234 800 000 0000" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                    </div>
+
+                    <!-- LOCATION -->
+                    <div class="col-md-6">
+                        <label class="edit-label">
+                            <i class="bi bi-geo-alt"></i>
+                            Location
+                        </label>
+                        <input asp-for="Location"
+                               class="edit-input"
+                               placeholder="e.g. Lagos, Nigeria" />
+                        <span asp-validation-for="Location" class="text-danger"></span>
+                    </div>
+
+                    <!-- DESCRIPTION -->
+                    <div class="col-12">
+                        <label class="edit-label">
+                            <i class="bi bi-file-text"></i>
+                            @(isBusiness ? "Business Description" : "About Me")
+                        </label>
+                        <textarea asp-for="Description"
+                                  class="edit-input"
+                                  rows="5"
+                                  id="descTextarea"
+                                  placeholder="@(isBusiness
+                                                                        ? "Describe your business, services offered, and what makes you unique..."
+                                                                        : "Tell others a little about yourself...")"
+                                  oninput="updateCharCount(this)"></textarea>
+                        <div class="d-flex justify-content-between mt-1">
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                            <span class="char-count" id="charCount">0 / 500</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="form-divider"></div>
+
+                <!-- =====================================================
+                     ACTIONS
+                ===================================================== -->
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+
+                    <button type="submit" class="btn-save">
+                        <i class="bi bi-check-lg me-2"></i>Save Changes
+                    </button>
+
+                    <a href="/Account/Profile" class="btn-cancel">
+                        Cancel
+                    </a>
+
+                    @if (isBusiness)
+                    {
+                        <span class="ms-auto publish-hint">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Complete all fields to publish your business
+                        </span>
+                    }
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</div>
+
+<style>
+    /* ============================================================
+           EDIT CARD
+        ============================================================ */
+    .edit-card {
+        background: var(--surface, #fff);
+        border-radius: 20px;
+        padding: 36px;
+        box-shadow: var(--shadow-md, 0 4px 16px rgba(0,0,0,0.08));
+        border: 1px solid var(--border, #E5E7EB);
+    }
+
+    /* ============================================================
+           AVATAR SECTION
+        ============================================================ */
+    .avatar-section {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        margin-bottom: 28px;
+    }
+
+    .avatar-preview-wrap {
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .avatar-preview {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid var(--border, #E5E7EB);
+        box-shadow: 0 4px 12px rgba(124,58,237,0.15);
+    }
+
+    .avatar-initials-preview {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        font-weight: 800;
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(124,58,237,0.25);
+    }
+
+    .avatar-overlay {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: rgba(0,0,0,0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.2s;
+        cursor: pointer;
+        color: #fff;
+        font-size: 1.3rem;
+    }
+
+    .avatar-preview-wrap:hover .avatar-overlay {
+        opacity: 1;
+    }
+
+    .avatar-label {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+        margin-bottom: 3px;
+    }
+
+    .avatar-hint {
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 10px;
+    }
+
+    .btn-upload {
+        display: inline-flex;
+        align-items: center;
+        padding: 8px 16px;
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-main, #111827);
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+        .btn-upload:hover {
+            background: #7C3AED;
+            border-color: #7C3AED;
+            color: #fff;
+        }
+
+    /* ============================================================
+           FORM FIELDS
+        ============================================================ */
+    .form-divider {
+        height: 1px;
+        background: var(--border, #E5E7EB);
+        margin: 28px 0;
+    }
+
+    .edit-label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 8px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+        .edit-label i {
+            color: #7C3AED;
+            font-size: 14px;
+        }
+
+    .edit-input {
+        width: 100%;
+        padding: 11px 14px;
+        border-radius: 10px;
+        border: 1.5px solid var(--border, #E5E7EB);
+        font-size: 14px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background: var(--surface-2, #FAFAFA);
+        color: var(--text-main, #111827);
+        transition: border-color 0.2s, box-shadow 0.2s;
+        resize: vertical;
+    }
+
+        .edit-input:focus {
+            border-color: #7C3AED;
+            box-shadow: 0 0 0 3px rgba(124,58,237,0.12);
+            outline: none;
+            background: var(--surface, #fff);
+        }
+
+        .edit-input::placeholder {
+            color: #9CA3AF;
+        }
+
+    .char-count {
+        font-size: 11px;
+        color: var(--text-muted, #9CA3AF);
+        font-weight: 600;
+    }
+
+    /* ============================================================
+           ACTION BUTTONS
+        ============================================================ */
+    .btn-save {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 28px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+        box-shadow: 0 4px 14px rgba(124,58,237,0.35);
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+        .btn-save:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(124,58,237,0.45);
+        }
+
+    .btn-cancel {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 20px;
+        border-radius: 12px;
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-muted, #6B7280);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .btn-cancel:hover {
+            background: var(--border, #E5E7EB);
+            color: var(--text-main, #111827);
+        }
+
+    .publish-hint {
+        font-size: 12px;
+        color: var(--text-muted, #9CA3AF);
+        font-weight: 500;
+    }
+
+    /* ============================================================
+           DARK MODE
+        ============================================================ */
+    body.dark-mode .edit-card {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .edit-input {
+        background: #161C2D;
+        border-color: #2D3748;
+        color: #F1F5F9;
+    }
+
+        body.dark-mode .edit-input:focus {
+            background: #1E2435;
+        }
+
+    body.dark-mode .btn-upload,
+    body.dark-mode .btn-cancel {
+        background: #161C2D;
+        border-color: #2D3748;
+        color: #F1F5F9;
+    }
+
+    body.dark-mode .avatar-preview {
+        border-color: #2D3748;
+    }
+
+    @@media (max-width: 576px) {
+        .edit-card {
+            padding: 22px 16px;
+        }
+
+        .avatar-section {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .btn-save, .btn-cancel {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // =====================================================
+        // IMAGE PREVIEW
+        // =====================================================
+        function previewImage(input) {
+            if (!input.files || !input.files[0]) return;
+
+            const file   = input.files[0];
+            const reader = new FileReader();
+
+            reader.onload = function (e) {
+                const preview  = document.getElementById('avatarPreview');
+                const initials = document.getElementById('avatarInitials');
+
+                preview.src           = e.target.result;
+                preview.style.display = 'block';
+
+                if (initials) initials.style.display = 'none';
+            };
+
+            reader.readAsDataURL(file);
+        }
+
+        // =====================================================
+        // CHARACTER COUNT
+        // =====================================================
+        function updateCharCount(textarea) {
+            const count = textarea.value.length;
+            const el    = document.getElementById('charCount');
+
+            if (el) {
+                el.textContent = count + ' / 500';
+                el.style.color = count > 480
+                    ? '#EF4444'
+                    : count > 400
+                        ? '#F59E0B'
+                        : '#9CA3AF';
+            }
+        }
+
+        // Init char count on page load
+        document.addEventListener('DOMContentLoaded', function () {
+            const textarea = document.getElementById('descTextarea');
+            if (textarea) updateCharCount(textarea);
+        });
+    </script>
+}

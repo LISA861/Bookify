@@ -1,0 +1,298 @@
+﻿@{
+    ViewData["Title"] = "Confirm Payment";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var reference = ViewBag.Reference as string;
+    var serviceName = ViewBag.ServiceName as string;
+    var businessName = ViewBag.BusinessName as string;
+    var slotDate = ViewBag.SlotDate as string;
+    var slotTime = ViewBag.SlotTime as string;
+    var amount = ViewBag.Amount as string;
+    int slotId = (int)(ViewBag.SlotId ?? 0);
+    int serviceId = (int)(ViewBag.ServiceId ?? 0);
+    int businessId = (int)(ViewBag.BusinessId ?? 0);
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6 col-md-8">
+
+            <!-- HEADER -->
+            <div class="text-center mb-4">
+                <div class="mb-3">
+                    <i class="bi bi-shield-lock-fill text-primary" style="font-size: 3rem;"></i>
+                </div>
+                <h2 class="fw-bold">Confirm Your Payment</h2>
+                <p class="text-muted">Review your booking details before paying</p>
+            </div>
+
+            <!-- BOOKING SUMMARY CARD -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-3 text-muted text-uppercase"
+                        style="font-size: 0.75rem; letter-spacing: 1px;">
+                        Booking Summary
+                    </h5>
+
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted">Business</span>
+                        <span class="fw-semibold">@businessName</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted">Service</span>
+                        <span class="fw-semibold">@serviceName</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted">Date</span>
+                        <span class="fw-semibold">
+                            @(DateTime.TryParse(slotDate, out var parsedDate)
+                                                        ? parsedDate.ToString("dddd, MMMM d yyyy")
+                                                        : slotDate)
+                        </span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted">Time</span>
+                        <span class="fw-semibold">@slotTime</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted">Reference</span>
+                        <span class="fw-semibold text-primary" style="font-size: 0.85rem;">
+                            @reference
+                        </span>
+                    </div>
+
+                    <!-- TOTAL -->
+                    <div class="d-flex justify-content-between align-items-center pt-3">
+                        <span class="fw-bold fs-5">Total</span>
+                        <span class="fw-bold fs-4 text-primary">₦@amount</span>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ERROR MESSAGE -->
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger rounded-3 border-0 mb-4">
+                    <i class="bi bi-exclamation-circle-fill me-2"></i>
+                    @TempData["Error"]
+                </div>
+            }
+
+            <!-- PAYMENT DETAILS CARD -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body p-4">
+
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h5 class="fw-bold mb-0 text-muted text-uppercase"
+                            style="font-size: 0.75rem; letter-spacing: 1px;">
+                            Payment Details
+                        </h5>
+                        <div class="d-flex gap-2">
+                            <i class="bi bi-credit-card-2-front" style="font-size: 1.3rem; color:#1A1F71;"></i>
+                            <i class="bi bi-credit-card" style="font-size: 1.3rem; color:#EB001B;"></i>
+                        </div>
+                    </div>
+
+                    <!-- CARDHOLDER NAME -->
+                    <div class="mb-3">
+                        <label class="form-label small text-muted fw-semibold">Cardholder Name</label>
+                        <input type="text"
+                               id="cardholderName"
+                               class="form-control rounded-3 py-2"
+                               placeholder="Name on card"
+                               autocomplete="cc-name" />
+                        <small class="text-danger d-none" id="errCardholder">Please enter the cardholder name.</small>
+                    </div>
+
+                    <!-- CARD NUMBER -->
+                    <div class="mb-3">
+                        <label class="form-label small text-muted fw-semibold">Card Number</label>
+                        <div class="position-relative">
+                            <input type="text"
+                                   id="cardNumber"
+                                   class="form-control rounded-3 py-2"
+                                   placeholder="0000 0000 0000 0000"
+                                   maxlength="19"
+                                   inputmode="numeric"
+                                   autocomplete="cc-number" />
+                            <i class="bi bi-credit-card position-absolute"
+                               style="right:14px; top:50%; transform:translateY(-50%); color:#9CA3AF;"></i>
+                        </div>
+                        <small class="text-danger d-none" id="errCardNumber">Enter a valid 16-digit card number.</small>
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- EXPIRY -->
+                        <div class="col-6">
+                            <label class="form-label small text-muted fw-semibold">Expiry Date</label>
+                            <input type="text"
+                                   id="expiryDate"
+                                   class="form-control rounded-3 py-2"
+                                   placeholder="MM/YY"
+                                   maxlength="5"
+                                   inputmode="numeric"
+                                   autocomplete="cc-exp" />
+                            <small class="text-danger d-none" id="errExpiry">Enter a valid expiry date.</small>
+                        </div>
+
+                        <!-- CVV -->
+                        <div class="col-6">
+                            <label class="form-label small text-muted fw-semibold">CVV</label>
+                            <input type="password"
+                                   id="cvv"
+                                   class="form-control rounded-3 py-2"
+                                   placeholder="•••"
+                                   maxlength="4"
+                                   inputmode="numeric"
+                                   autocomplete="cc-csc" />
+                            <small class="text-danger d-none" id="errCvv">Enter a valid CVV.</small>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- NOTICE -->
+            <div class="alert alert-light border rounded-3 d-flex align-items-start gap-2 mb-4">
+                <i class="bi bi-shield-check text-success mt-1 flex-shrink-0"></i>
+                <small class="text-muted">
+                    Your payment details are encrypted and processed securely.
+                    You will receive an instant confirmation once your payment is completed.
+                </small>
+            </div>
+
+            <!-- PAY FORM -->
+            <form asp-controller="Payment"
+                  asp-action="ConfirmPayment"
+                  method="post"
+                  id="paymentForm">
+
+                <input type="hidden" name="slotId" value="@slotId" />
+                <input type="hidden" name="serviceId" value="@serviceId" />
+                <input type="hidden" name="businessId" value="@businessId" />
+                <input type="hidden" name="paymentReference" value="@reference" />
+
+                <div class="d-grid gap-2">
+                    <button type="submit"
+                            class="btn btn-primary btn-lg rounded-3 fw-semibold py-3"
+                            id="payBtn">
+                        <i class="bi bi-lock-fill me-2"></i>
+                        Pay ₦@amount Now
+                    </button>
+
+                    <a asp-controller="Business"
+                       asp-action="Details"
+                       asp-route-id="@businessId"
+                       class="btn btn-outline-secondary rounded-3">
+                        Cancel
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // =====================================================
+        // CARD NUMBER AUTO-FORMAT (groups of 4)
+        // =====================================================
+        const cardNumberInput = document.getElementById('cardNumber');
+        cardNumberInput.addEventListener('input', function () {
+            let digits = this.value.replace(/\D/g, '').slice(0, 16);
+            this.value = digits.replace(/(.{4})/g, '$1 ').trim();
+        });
+
+        // =====================================================
+        // EXPIRY AUTO-FORMAT (MM/YY)
+        // =====================================================
+        const expiryInput = document.getElementById('expiryDate');
+        expiryInput.addEventListener('input', function () {
+            let digits = this.value.replace(/\D/g, '').slice(0, 4);
+            if (digits.length >= 3) {
+                this.value = digits.slice(0, 2) + '/' + digits.slice(2);
+            } else {
+                this.value = digits;
+            }
+        });
+
+        // =====================================================
+        // CVV — digits only
+        // =====================================================
+        const cvvInput = document.getElementById('cvv');
+        cvvInput.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 4);
+        });
+
+        // =====================================================
+        // VALIDATE + SUBMIT
+        // =====================================================
+        const form = document.getElementById('paymentForm');
+
+        function showError(id, show) {
+            document.getElementById(id).classList.toggle('d-none', !show);
+        }
+
+        form.addEventListener('submit', function (e) {
+            let valid = true;
+
+            const cardholder = document.getElementById('cardholderName').value.trim();
+            const cardDigits = cardNumberInput.value.replace(/\s/g, '');
+            const expiry = expiryInput.value.trim();
+            const cvv = cvvInput.value.trim();
+
+            // Cardholder name
+            if (cardholder.length < 2) {
+                showError('errCardholder', true);
+                valid = false;
+            } else {
+                showError('errCardholder', false);
+            }
+
+            // Card number — must be 16 digits
+            if (cardDigits.length !== 16) {
+                showError('errCardNumber', true);
+                valid = false;
+            } else {
+                showError('errCardNumber', false);
+            }
+
+            // Expiry — MM/YY, month 01-12
+            const expiryMatch = /^(\d{2})\/(\d{2})$/.exec(expiry);
+            if (!expiryMatch || parseInt(expiryMatch[1], 10) < 1 || parseInt(expiryMatch[1], 10) > 12) {
+                showError('errExpiry', true);
+                valid = false;
+            } else {
+                showError('errExpiry', false);
+            }
+
+            // CVV — 3 or 4 digits
+            if (cvv.length < 3 || cvv.length > 4) {
+                showError('errCvv', true);
+                valid = false;
+            } else {
+                showError('errCvv', false);
+            }
+
+            if (!valid) {
+                e.preventDefault();
+                return;
+            }
+
+            // Valid — disable button and show processing state.
+            // This runs AFTER the submit event has already started,
+            // so the form submission is not cancelled by disabling the button.
+            const btn = document.getElementById('payBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing Payment...';
+        });
+    </script>
+}

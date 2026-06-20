@@ -1,0 +1,298 @@
+﻿@{
+    ViewData["Title"] = "Booking Confirmed";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-lg-5 col-md-7 col-12">
+
+        <!-- SUCCESS CARD -->
+        <div class="success-card text-center">
+
+            <!-- ANIMATED CHECKMARK -->
+            <div class="success-circle mx-auto mb-4">
+                <svg viewBox="0 0 52 52" class="checkmark-svg">
+                    <circle cx="26" cy="26" r="25" class="checkmark-circle" />
+                    <path d="M14 27 l7 7 l16 -16" class="checkmark-check" />
+                </svg>
+            </div>
+
+            <!-- HEADING -->
+            <h3 class="success-title">Booking Confirmed!</h3>
+            <p class="success-sub">
+                Your appointment has been successfully booked
+                and payment received. We'll see you soon!
+            </p>
+
+            <!-- CONFETTI EMOJI ROW -->
+            <div class="confetti-row">
+                <i class="bi bi-stars icon-gold"></i>
+                <i class="bi bi-balloon-heart-fill icon-red"></i>
+                <i class="bi bi-sparkle icon-purple"></i>
+                <i class="bi bi-stars icon-gold"></i>
+            </div>
+
+            <!-- DIVIDER -->
+            <div class="success-divider"></div>
+
+            <!-- WHAT'S NEXT -->
+            <div class="next-steps">
+                <div class="next-step">
+                    <div class="next-step-icon" style="background:#EDE9FE; color:#7C3AED;">
+                        <i class="bi bi-bell"></i>
+                    </div>
+                    <div class="next-step-text">
+                        <div class="next-step-title">Notification Sent</div>
+                        <div class="next-step-sub">The business has been notified</div>
+                    </div>
+                </div>
+                <div class="next-step">
+                    <div class="next-step-icon" style="background:#F0FDF4; color:#16A34A;">
+                        <i class="bi bi-calendar-check"></i>
+                    </div>
+                    <div class="next-step-text">
+                        <div class="next-step-title">Appointment Saved</div>
+                        <div class="next-step-sub">View it in My Appointments</div>
+                    </div>
+                </div>
+                <div class="next-step">
+                    <div class="next-step-icon" style="background:#FFF7ED; color:#EA580C;">
+                        <i class="bi bi-star"></i>
+                    </div>
+                    <div class="next-step-text">
+                        <div class="next-step-title">Leave a Review</div>
+                        <div class="next-step-sub">After your appointment completes</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACTIONS -->
+            <div class="d-grid gap-2 mt-4">
+                <a href="/Appointment/MyAppointments" class="btn-success-primary">
+                    <i class="bi bi-calendar3 icon-purple me-2"></i>View My Appointments
+                </a>
+                <a href="/Home/Index" class="btn-success-secondary">
+                    <i class="bi bi-house icon-purple me-2"></i>Back to Home
+                </a>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<style>
+    /* ============================================================
+           SUCCESS CARD
+        ============================================================ */
+    .success-card {
+        background: var(--surface, #fff);
+        border-radius: 24px;
+        padding: 44px 36px;
+        border: 1px solid var(--border, #E5E7EB);
+        box-shadow: var(--shadow-lg, 0 10px 30px rgba(0,0,0,0.10));
+    }
+
+    /* ============================================================
+           ANIMATED CHECKMARK
+        ============================================================ */
+    .success-circle {
+        width: 90px;
+        height: 90px;
+    }
+
+    .checkmark-svg {
+        width: 90px;
+        height: 90px;
+    }
+
+    .checkmark-circle {
+        fill: none;
+        stroke: #7C3AED;
+        stroke-width: 2;
+        stroke-dasharray: 166;
+        stroke-dashoffset: 166;
+        animation: strokeCircle 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+
+    .checkmark-check {
+        fill: none;
+        stroke: #7C3AED;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 48;
+        stroke-dashoffset: 48;
+        animation: strokeCheck 0.4s 0.5s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+
+    @@keyframes strokeCircle {
+        to {
+            stroke-dashoffset: 0;
+        }
+    }
+
+    @@keyframes strokeCheck {
+        to {
+            stroke-dashoffset: 0;
+        }
+    }
+
+    /* ============================================================
+           TEXT
+        ============================================================ */
+    .success-title {
+        font-size: 1.6rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        margin-bottom: 10px;
+        letter-spacing: -0.3px;
+    }
+
+    .success-sub {
+        font-size: 14px;
+        color: var(--text-muted, #6B7280);
+        line-height: 1.65;
+        max-width: 320px;
+        margin: 0 auto 16px;
+    }
+
+    .confetti-row {
+        font-size: 1.4rem;
+        margin-bottom: 4px;
+        animation: fadeInUp 0.6s 0.8s both;
+    }
+
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* ============================================================
+           DIVIDER
+        ============================================================ */
+    .success-divider {
+        height: 1px;
+        background: var(--border, #E5E7EB);
+        margin: 24px 0;
+    }
+
+    /* ============================================================
+           NEXT STEPS
+        ============================================================ */
+    .next-steps {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        text-align: left;
+    }
+
+    .next-step {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px;
+        background: var(--surface-2, #F8F9FC);
+        border-radius: 12px;
+        border: 1px solid var(--border, #E5E7EB);
+    }
+
+    .next-step-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        flex-shrink: 0;
+    }
+
+    .next-step-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+        margin-bottom: 2px;
+    }
+
+    .next-step-sub {
+        font-size: 11px;
+        color: var(--text-muted, #6B7280);
+    }
+
+    /* ============================================================
+           BUTTONS
+        ============================================================ */
+    .btn-success-primary {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+        box-shadow: 0 4px 14px rgba(124,58,237,0.35);
+    }
+
+        .btn-success-primary:hover {
+            opacity: 0.9;
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(124,58,237,0.45);
+        }
+
+    .btn-success-secondary {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 13px;
+        border-radius: 12px;
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-muted, #6B7280);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .btn-success-secondary:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+    /* ============================================================
+           DARK MODE
+        ============================================================ */
+    body.dark-mode .success-card {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .next-step {
+        background: #161C2D;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .btn-success-secondary {
+        background: #161C2D;
+        border-color: #2D3748;
+        color: #94A3B8;
+    }
+
+    body.dark-mode .checkmark-circle,
+    body.dark-mode .checkmark-check {
+        stroke: #A78BFA;
+    }
+</style>

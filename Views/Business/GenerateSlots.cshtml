@@ -1,0 +1,526 @@
+﻿@{
+    ViewData["Title"] = "Generate Slots";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-7 col-lg-8 col-12">
+
+        <!-- HEADER -->
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <div>
+                <h4 class="fw-bold mb-1" style="color:var(--text-main);">Generate Slots</h4>
+                <p class="mb-0" style="font-size:13px; color:var(--text-muted);">
+                    Auto-fill your schedule based on your working hours
+                </p>
+            </div>
+            <a href="/Business/ManageSlots" class="gs-back-btn">
+                <i class="bi bi-arrow-left me-2"></i>Manage Slots
+            </a>
+        </div>
+
+        <!-- INFO BANNER -->
+        <div class="gs-info-banner mb-4">
+            <i class="bi bi-info-circle-fill me-2 flex-shrink-0"></i>
+            <span>
+                Slots are generated based on your
+                <a href="/Business/SetHours" class="gs-info-link">working hours</a>.
+                Make sure your schedule is configured before generating.
+            </span>
+        </div>
+
+        <!-- FORM CARD -->
+        <div class="gs-card mb-4">
+
+            <div class="gs-card-header">
+                <div class="gs-card-icon">
+                    <i class="bi bi-lightning-charge"></i>
+                </div>
+                <div>
+                    <div class="gs-card-title">Weekly Slot Generator</div>
+                    <div class="gs-card-sub">Configure and generate slots for the coming days</div>
+                </div>
+            </div>
+
+            <form asp-controller="Business" asp-action="GenerateWeeklySlots" method="get">
+
+                <!-- DAYS AHEAD -->
+                <div class="gs-field mb-4">
+                    <label class="gs-label">
+                        <i class="bi bi-calendar3 icon-purple icon-purple"></i> Days Ahead
+                    </label>
+                    <div class="gs-range-wrap">
+                        <input type="range"
+                               name="days"
+                               id="daysRange"
+                               min="1" max="30"
+                               value="7"
+                               class="gs-range"
+                               oninput="updateDaysLabel(this.value)" />
+                        <div class="gs-range-labels">
+                            <span>1 day</span>
+                            <span class="gs-range-value" id="daysLabel">7 days</span>
+                            <span>30 days</span>
+                        </div>
+                    </div>
+                    <p class="gs-field-hint">
+                        Slots will be created from today for the next
+                        <strong id="daysHint">7</strong> days.
+                    </p>
+                </div>
+
+                <!-- INTERVAL -->
+                <div class="gs-field mb-4">
+                    <label class="gs-label">
+                        <i class="bi bi-clock"></i> Slot Interval
+                    </label>
+                    <div class="gs-interval-grid">
+                        @foreach (var mins in new[] { 30, 45, 60, 90, 120 })
+                        {
+                            <label class="gs-interval-option" for="interval-@mins">
+                                <input type="radio"
+                                       name="intervalMinutes"
+                                       id="interval-@mins"
+                                       value="@mins"
+                                       @(mins == 60 ? "checked" : "") />
+                                <span class="gs-interval-label">@mins min</span>
+                            </label>
+                        }
+                    </div>
+                    <p class="gs-field-hint">
+                        A new slot will be created every <strong id="intervalHint">60</strong> minutes within your working hours.
+                    </p>
+                </div>
+
+                <!-- PREVIEW BOX -->
+                <div class="gs-preview mb-4">
+                    <div class="gs-preview-label">📋 What will be generated</div>
+                    <div class="gs-preview-rows">
+                        <div class="gs-preview-row">
+                            <span>Duration</span>
+                            <strong id="previewDays">7 days</strong>
+                        </div>
+                        <div class="gs-preview-row">
+                            <span>Slot interval</span>
+                            <strong id="previewInterval">Every 60 mins</strong>
+                        </div>
+                        <div class="gs-preview-row">
+                            <span>Based on</span>
+                            <strong>Your working hours</strong>
+                        </div>
+                        <div class="gs-preview-row">
+                            <span>Duplicate slots</span>
+                            <strong class="text-success">Automatically skipped ✓</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- WARNING -->
+                <div class="gs-warning mb-4">
+                    <i class="bi bi-exclamation-triangle-fill me-2 flex-shrink-0"></i>
+                    <span>
+                        Existing slots will not be deleted. Only new slots will be added.
+                        Booked slots are always preserved.
+                    </span>
+                </div>
+
+                <!-- ACTIONS -->
+                <div class="d-flex gap-3">
+                    <button type="submit" class="gs-generate-btn">
+                        <i class="bi bi-lightning-charge me-2"></i>Generate Slots
+                    </button>
+                    <a href="/Business/ManageSlots" class="gs-cancel-btn">Cancel</a>
+                </div>
+
+            </form>
+        </div>
+
+        <!-- QUICK LINKS -->
+        <div class="gs-quick-links">
+            <a href="/Business/SetHours" class="gs-quick-link">
+                <i class="bi bi-alarm"></i>
+                <span>Set Working Hours</span>
+                <i class="bi bi-chevron-right ms-auto"></i>
+            </a>
+            <a href="/Business/ManageSlots" class="gs-quick-link">
+                <i class="bi bi-clock-history"></i>
+                <span>View All Slots</span>
+                <i class="bi bi-chevron-right ms-auto"></i>
+            </a>
+            <a href="/Business/CreateSlot" class="gs-quick-link">
+                <i class="bi bi-plus-circle"></i>
+                <span>Add Single Slot</span>
+                <i class="bi bi-chevron-right ms-auto"></i>
+            </a>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    .gs-back-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 9px 16px;
+        border-radius: 10px;
+        background: var(--surface, #fff);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .gs-back-btn:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+    .gs-info-banner {
+        display: flex;
+        align-items: flex-start;
+        gap: 4px;
+        background: #EFF6FF;
+        border: 1px solid #BFDBFE;
+        border-left: 3px solid #3B82F6;
+        border-radius: 12px;
+        padding: 14px 18px;
+        font-size: 13px;
+        color: #1E40AF;
+        line-height: 1.55;
+    }
+
+    .gs-info-link {
+        color: #2563EB;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+        .gs-info-link:hover {
+            text-decoration: underline;
+        }
+
+    /* Card */
+    .gs-card {
+        background: var(--surface, #fff);
+        border-radius: 20px;
+        padding: 28px;
+        border: 1px solid var(--border, #E5E7EB);
+        box-shadow: var(--shadow-md);
+    }
+
+    .gs-card-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 24px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--border, #E5E7EB);
+    }
+
+    .gs-card-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+
+    .gs-card-title {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--text-main);
+    }
+
+    .gs-card-sub {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-top: 2px;
+    }
+
+    /* Fields */
+    .gs-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-muted);
+        margin-bottom: 12px;
+    }
+
+        .gs-label i {
+            color: #7C3AED;
+        }
+
+    .gs-field-hint {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-top: 10px;
+        margin-bottom: 0;
+    }
+
+    /* Range slider */
+    .gs-range-wrap {
+        padding: 4px 0;
+    }
+
+    .gs-range {
+        width: 100%;
+        height: 6px;
+        border-radius: 20px;
+        accent-color: #7C3AED;
+        cursor: pointer;
+    }
+
+    .gs-range-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-top: 6px;
+    }
+
+    .gs-range-value {
+        font-weight: 800;
+        color: #7C3AED;
+        font-size: 13px;
+    }
+
+    /* Interval grid */
+    .gs-interval-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+    }
+
+    .gs-interval-option {
+        cursor: pointer;
+        display: block;
+    }
+
+        .gs-interval-option input {
+            display: none;
+        }
+
+    .gs-interval-label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px;
+        border-radius: 10px;
+        border: 1.5px solid var(--border, #E5E7EB);
+        background: var(--surface-2, #FAFAFA);
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-muted);
+        transition: all 0.2s;
+        text-align: center;
+    }
+
+    .gs-interval-option input:checked + .gs-interval-label {
+        background: #7C3AED;
+        color: #fff;
+        border-color: #7C3AED;
+        box-shadow: 0 4px 10px rgba(124,58,237,0.3);
+    }
+
+    .gs-interval-option:hover .gs-interval-label {
+        border-color: #7C3AED;
+        color: #7C3AED;
+    }
+
+    /* Preview */
+    .gs-preview {
+        background: var(--surface-2, #F8F9FC);
+        border: 1.5px dashed var(--border, #D1D5DB);
+        border-radius: 14px;
+        padding: 18px;
+    }
+
+    .gs-preview-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-muted);
+        margin-bottom: 12px;
+    }
+
+    .gs-preview-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .gs-preview-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        color: var(--text-muted);
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border, #E5E7EB);
+    }
+
+        .gs-preview-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .gs-preview-row strong {
+            color: var(--text-main);
+        }
+
+    /* Warning */
+    .gs-warning {
+        display: flex;
+        align-items: flex-start;
+        gap: 4px;
+        background: #FFFBEB;
+        border: 1px solid #FDE68A;
+        border-left: 3px solid #F59E0B;
+        border-radius: 12px;
+        padding: 13px 16px;
+        font-size: 13px;
+        color: #92400E;
+    }
+
+    /* Buttons */
+    .gs-generate-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 28px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        transition: all 0.2s;
+        box-shadow: 0 4px 14px rgba(124,58,237,0.35);
+    }
+
+        .gs-generate-btn:hover {
+            transform: translateY(-1px);
+            opacity: .9;
+        }
+
+    .gs-cancel-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 20px;
+        border-radius: 12px;
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-muted);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .gs-cancel-btn:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+    /* Quick links */
+    .gs-quick-links {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .gs-quick-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 14px;
+        padding: 14px 18px;
+        text-decoration: none;
+        color: var(--text-main);
+        font-size: 14px;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+        .gs-quick-link i:first-child {
+            color: #7C3AED;
+            font-size: 17px;
+        }
+
+        .gs-quick-link:hover {
+            border-color: #7C3AED;
+            transform: translateX(4px);
+        }
+
+    /* Dark mode */
+    body.dark-mode .gs-card,
+    body.dark-mode .gs-quick-link {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .gs-preview {
+        background: #161C2D;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .gs-interval-label {
+        background: #161C2D;
+        border-color: #2D3748;
+        color: #94A3B8;
+    }
+
+    body.dark-mode .gs-info-banner {
+        background: #1E3A5F;
+        border-color: #1D4ED8;
+        color: #93C5FD;
+    }
+
+    body.dark-mode .gs-warning {
+        background: #292524;
+        border-color: #78350F;
+        color: #FCD34D;
+    }
+
+    body.dark-mode .gs-back-btn,
+    body.dark-mode .gs-cancel-btn {
+        background: #1E2435;
+        border-color: #2D3748;
+        color: #94A3B8;
+    }
+
+    @@media (max-width: 576px) {
+        .gs-interval-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+</style>
+
+@section Scripts {
+    <script>
+        function updateDaysLabel(val) {
+            document.getElementById('daysLabel').textContent  = val + ' days';
+            document.getElementById('daysHint').textContent   = val;
+            document.getElementById('previewDays').textContent = val + ' days';
+        }
+
+        document.querySelectorAll('input[name="intervalMinutes"]').forEach(r => {
+            r.addEventListener('change', function () {
+                document.getElementById('intervalHint').textContent       = this.value;
+                document.getElementById('previewInterval').textContent    = 'Every ' + this.value + ' mins';
+            });
+        });
+    </script>
+}

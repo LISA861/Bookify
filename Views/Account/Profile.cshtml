@@ -1,0 +1,568 @@
+﻿@model dynamic
+
+@{
+    ViewData["Title"] = "My Profile";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    bool isBusiness = User.IsInRole("Business");
+
+    string displayName = isBusiness ? (string)Model.Name : (string)Model.FullName;
+    string email = (string)Model.Email ?? "";
+    string phone = (string)Model.PhoneNumber ?? "Not set";
+    string location = (string)Model.Location ?? "Not set";
+    string description = (string)Model.Description ?? "";
+    string profileImage = (string)Model.ProfileImage ?? "";
+    string joinedDate = Model.CreatedAt != null
+                            ? ((DateTime)Model.CreatedAt).ToString("MMMM dd, yyyy")
+                            : "—";
+
+    string initials = displayName?.Length > 1
+                        ? displayName.Substring(0, 2).ToUpper()
+                        : displayName?.ToUpper() ?? "?";
+}
+
+<div class="row g-4">
+
+    <!-- ============================================================
+         LEFT — PROFILE CARD
+    ============================================================ -->
+    <div class="col-xl-3 col-lg-4 col-12">
+
+        <div class="profile-card text-center">
+
+            <!-- AVATAR -->
+            <div class="avatar-wrap">
+                @if (!string.IsNullOrEmpty(profileImage))
+                {
+                    <img src="@Url.Content(profileImage)"
+                         class="avatar-img"
+                         alt="@displayName" />
+                }
+                else
+                {
+                    <div class="avatar-initials">@initials</div>
+                }
+
+                <!-- ONLINE DOT -->
+                <span class="online-dot"></span>
+            </div>
+
+            <!-- NAME -->
+            <h4 class="profile-name">@displayName</h4>
+            <p class="profile-email">@email</p>
+
+            <!-- ROLE BADGE -->
+            <div class="mb-4">
+                <span class="role-badge @(isBusiness ? "role-business" : "role-customer")">
+                    @(isBusiness ? "🏢 Business" : "👤 Customer")
+                </span>
+            </div>
+
+            @if (isBusiness)
+            {
+                <!-- BUSINESS STATUS -->
+                <div class="status-row">
+                    <div class="status-item">
+                        <div class="status-dot @(Model.IsPublic == true ? "dot-green" : "dot-red")"></div>
+                        <span>@(Model.IsPublic == true ? "Live" : "Hidden")</span>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-dot @(Model.ProfileCompleted == true ? "dot-green" : "dot-yellow")"></div>
+                        <span>@(Model.ProfileCompleted == true ? "Complete" : "Incomplete")</span>
+                    </div>
+                </div>
+
+                <!-- PUBLISH / HIDE -->
+                <div class="d-grid gap-2 mt-3">
+                    @if (Model.IsPublic == true)
+                    {
+                        <form asp-controller="Account" asp-action="HideBusiness" method="post">
+                            <button type="submit"
+                                    class="btn btn-outline-danger w-100 rounded-3 fw-semibold"
+                                    style="font-size:13px;">
+                                <i class="bi bi-eye-slash me-1"></i> Hide Business
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-controller="Account" asp-action="PublishBusiness" method="post">
+                            <button type="submit"
+                                    class="btn w-100 rounded-3 fw-semibold text-white"
+                                    style="font-size:13px; background:var(--accent);">
+                                <i class="bi bi-globe me-1"></i> Go Live
+                            </button>
+                        </form>
+                    }
+                </div>
+            }
+
+            <!-- EDIT BUTTON -->
+            <a href="/Account/EditProfile" class="btn-edit-profile mt-3">
+                <i class="bi bi-pencil-square me-2"></i>Edit Profile
+            </a>
+
+        </div>
+
+    </div>
+
+    <!-- ============================================================
+         RIGHT — DETAILS
+    ============================================================ -->
+    <div class="col-xl-9 col-lg-8 col-12">
+
+        <!-- INFO CARD -->
+        <div class="info-card mb-4">
+
+            <div class="info-card-header">
+                <div>
+                    <h5 class="info-card-title">Account Information</h5>
+                    <p class="info-card-sub">Your personal details and contact info</p>
+                </div>
+                <i class="bi bi-person-vcard info-card-icon"></i>
+            </div>
+
+            <div class="row g-3">
+
+                <!-- NAME -->
+                <div class="col-md-6">
+                    <div class="detail-field">
+                        <label>@(isBusiness ? "Business Name" : "Full Name")</label>
+                        <div class="detail-value">
+                            <i class="bi bi-person"></i>
+                            @displayName
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EMAIL -->
+                <div class="col-md-6">
+                    <div class="detail-field">
+                        <label>Email Address</label>
+                        <div class="detail-value">
+                            <i class="bi bi-envelope"></i>
+                            @email
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PHONE -->
+                <div class="col-md-6">
+                    <div class="detail-field">
+                        <label>Phone Number</label>
+                        <div class="detail-value">
+                            <i class="bi bi-telephone"></i>
+                            @phone
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LOCATION -->
+                <div class="col-md-6">
+                    <div class="detail-field">
+                        <label>Location</label>
+                        <div class="detail-value">
+                            <i class="bi bi-geo-alt"></i>
+                            @location
+                        </div>
+                    </div>
+                </div>
+
+                <!-- JOINED -->
+                <div class="col-md-6">
+                    <div class="detail-field">
+                        <label>Member Since</label>
+                        <div class="detail-value">
+                            <i class="bi bi-calendar3 icon-purple icon-purple"></i>
+                            @joinedDate
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STATUS -->
+                <div class="col-md-6">
+                    <div class="detail-field">
+                        <label>Account Status</label>
+                        <div class="detail-value">
+                            <i class="bi bi-shield-check text-success"></i>
+                            <span class="text-success fw-semibold">Active</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DESCRIPTION -->
+                @if (!string.IsNullOrEmpty(description))
+                {
+                    <div class="col-12">
+                        <div class="detail-field">
+                            <label>@(isBusiness ? "Business Description" : "About Me")</label>
+                            <div class="detail-value description-value">
+                                @description
+                            </div>
+                        </div>
+                    </div>
+                }
+
+            </div>
+
+        </div>
+
+        <!-- QUICK ACTIONS -->
+        <div class="info-card">
+
+            <div class="info-card-header">
+                <div>
+                    <h5 class="info-card-title">Quick Actions</h5>
+                    <p class="info-card-sub">Shortcuts to common tasks</p>
+                </div>
+                <i class="bi bi-lightning info-card-icon"></i>
+            </div>
+
+            <div class="row g-3">
+
+                @if (isBusiness)
+                {
+                    <div class="col-sm-6 col-lg-3">
+                        <a href="/Business/Dashboard" class="quick-action-card">
+                            <i class="bi bi-speedometer2"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <a href="/Service/Index" class="quick-action-card">
+                            <i class="bi bi-grid-1x2"></i>
+                            <span>Services</span>
+                        </a>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <a href="/Business/Appointments" class="quick-action-card">
+                            <i class="bi bi-calendar-check"></i>
+                            <span>Appointments</span>
+                        </a>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <a href="/Business/Analytics" class="quick-action-card">
+                            <i class="bi bi-graph-up-arrow icon-blue"></i>
+                            <span>Analytics</span>
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <div class="col-sm-6 col-lg-3">
+                        <a href="/Home/Index" class="quick-action-card">
+                            <i class="bi bi-house icon-purple"></i>
+                            <span>Browse</span>
+                        </a>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <a href="/Appointment/MyAppointments" class="quick-action-card">
+                            <i class="bi bi-calendar3 icon-purple icon-purple"></i>
+                            <span>Appointments</span>
+                        </a>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <a href="/Favorite/MyFavorites" class="quick-action-card">
+                            <i class="bi bi-heart"></i>
+                            <span>Favorites</span>
+                        </a>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <a href="/Notification/Index" class="quick-action-card">
+                            <i class="bi bi-bell"></i>
+                            <span>Notifications</span>
+                        </a>
+                    </div>
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<style>
+    /* ============================================================
+           PROFILE CARD
+        ============================================================ */
+    .profile-card {
+        background: var(--surface, #fff);
+        border-radius: 20px;
+        padding: 32px 24px;
+        box-shadow: var(--shadow-md, 0 4px 16px rgba(0,0,0,0.08));
+        border: 1px solid var(--border, #E5E7EB);
+        position: sticky;
+        top: 90px;
+    }
+
+    .avatar-wrap {
+        position: relative;
+        display: inline-block;
+        margin-bottom: 16px;
+    }
+
+    .avatar-img {
+        width: 110px;
+        height: 110px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 4px solid var(--surface, #fff);
+        box-shadow: 0 4px 16px rgba(124,58,237,0.2);
+    }
+
+    .avatar-initials {
+        width: 110px;
+        height: 110px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        font-weight: 800;
+        color: #fff;
+        margin: 0 auto;
+        box-shadow: 0 4px 16px rgba(124,58,237,0.3);
+    }
+
+    .online-dot {
+        position: absolute;
+        bottom: 6px;
+        right: 6px;
+        width: 14px;
+        height: 14px;
+        background: #10B981;
+        border-radius: 50%;
+        border: 2px solid var(--surface, #fff);
+    }
+
+    .profile-name {
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        margin-bottom: 4px;
+    }
+
+    .profile-email {
+        font-size: 13px;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 14px;
+    }
+
+    .role-badge {
+        display: inline-block;
+        padding: 6px 16px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .role-business {
+        background: #EDE9FE;
+        color: #5B21B6;
+    }
+
+    .role-customer {
+        background: #ECFDF5;
+        color: #065F46;
+    }
+
+    /* Status row */
+    .status-row {
+        display: flex;
+        justify-content: center;
+        gap: 20px;
+        padding: 14px;
+        background: var(--surface-2, #F8F7FF);
+        border-radius: 12px;
+        margin-bottom: 4px;
+    }
+
+    .status-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted, #6B7280);
+    }
+
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .dot-green {
+        background: #10B981;
+    }
+
+    .dot-red {
+        background: #EF4444;
+    }
+
+    .dot-yellow {
+        background: #F59E0B;
+    }
+
+    /* Edit button */
+    .btn-edit-profile {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 11px;
+        border-radius: 12px;
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-main, #111827);
+        font-size: 14px;
+        font-weight: 600;
+        transition: all 0.2s;
+        text-decoration: none;
+    }
+
+        .btn-edit-profile:hover {
+            background: #7C3AED;
+            border-color: #7C3AED;
+            color: #fff;
+        }
+
+    /* ============================================================
+           INFO CARD
+        ============================================================ */
+    .info-card {
+        background: var(--surface, #fff);
+        border-radius: 20px;
+        padding: 28px;
+        box-shadow: var(--shadow-md, 0 4px 16px rgba(0,0,0,0.08));
+        border: 1px solid var(--border, #E5E7EB);
+    }
+
+    .info-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 24px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--border, #E5E7EB);
+    }
+
+    .info-card-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+        margin-bottom: 2px;
+    }
+
+    .info-card-sub {
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+        margin: 0;
+    }
+
+    .info-card-icon {
+        font-size: 1.4rem;
+        color: #7C3AED;
+        opacity: 0.5;
+    }
+
+    /* Detail field */
+    .detail-field label {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--text-muted, #6B7280);
+        margin-bottom: 6px;
+    }
+
+    .detail-value {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        background: var(--surface-2, #F8F7FF);
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-main, #111827);
+        border: 1px solid var(--border, #E5E7EB);
+    }
+
+        .detail-value i {
+            color: #7C3AED;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
+    .description-value {
+        align-items: flex-start;
+        line-height: 1.6;
+    }
+
+    /* Quick action cards */
+    .quick-action-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 20px 12px;
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        border-radius: 14px;
+        color: var(--text-main, #111827);
+        font-size: 13px;
+        font-weight: 600;
+        transition: all 0.2s;
+        text-decoration: none;
+        text-align: center;
+    }
+
+        .quick-action-card i {
+            font-size: 1.5rem;
+            color: #7C3AED;
+        }
+
+        .quick-action-card:hover {
+            background: #7C3AED;
+            border-color: #7C3AED;
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(124,58,237,0.3);
+        }
+
+            .quick-action-card:hover i {
+                color: #fff;
+            }
+
+    /* Dark mode */
+    body.dark-mode .profile-card,
+    body.dark-mode .info-card {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .detail-value,
+    body.dark-mode .status-row,
+    body.dark-mode .quick-action-card,
+    body.dark-mode .btn-edit-profile {
+        background: #161C2D;
+        border-color: #2D3748;
+        color: #F1F5F9;
+    }
+
+    body.dark-mode .role-business {
+        background: #2E1065;
+        color: #C4B5FD;
+    }
+
+    body.dark-mode .role-customer {
+        background: #064E3B;
+        color: #A7F3D0;
+    }
+</style>

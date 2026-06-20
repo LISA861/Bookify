@@ -1,0 +1,587 @@
+﻿@model Bookify.Models.User
+
+@{
+    ViewData["Title"] = "Customer Details";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var appointments = ViewBag.Appointments as List<Bookify.Models.Appointment> ?? new();
+    int total = appointments.Count;
+    int completed = appointments.Count(a => a.Status == "Completed");
+    int cancelled = appointments.Count(a => a.Status == "Cancelled");
+    int booked = appointments.Count(a => a.Status == "Booked");
+    decimal spent = appointments.Where(a => a.Status == "Completed").Sum(a => a.Price ?? 0);
+
+    string initials = Model.FullName?.Length > 1
+        ? Model.FullName.Substring(0, 2).ToUpper()
+        : Model.FullName?.ToUpper() ?? "?";
+}
+
+<!-- HEADER -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+        <h4 class="fw-bold mb-1" style="color:var(--text-main);">Customer Details</h4>
+        <p class="mb-0" style="font-size:13px; color:var(--text-muted);">
+            View customer profile and booking history
+        </p>
+    </div>
+    <a href="/Business/Appointments" class="cd-back-btn">
+        <i class="bi bi-arrow-left me-2"></i>Back to Appointments
+    </a>
+</div>
+
+<div class="row g-4">
+
+    <!-- LEFT — PROFILE CARD -->
+    <div class="col-lg-4 col-12">
+        <div class="cd-profile-card">
+
+            <!-- AVATAR -->
+            <div class="cd-avatar-wrap">
+                @if (!string.IsNullOrEmpty(Model.ProfileImage))
+                {
+                    <img src="@Url.Content(Model.ProfileImage)"
+                         class="cd-avatar-img" alt="@Model.FullName" />
+                }
+                else
+                {
+                    <div class="cd-avatar-initials">@initials</div>
+                }
+                <span class="cd-online-dot"></span>
+            </div>
+
+            <!-- NAME -->
+            <h5 class="cd-name">@Model.FullName</h5>
+            <p class="cd-email">@Model.Email</p>
+
+            <span class="cd-role-badge"><i class="bi bi-person-fill icon-cyan"></i> Customer</span>
+
+            <!-- STATS -->
+            <div class="cd-mini-stats">
+                <div class="cd-mini-stat">
+                    <div class="cd-mini-value">@total</div>
+                    <div class="cd-mini-label">Bookings</div>
+                </div>
+                <div class="cd-mini-divider"></div>
+                <div class="cd-mini-stat">
+                    <div class="cd-mini-value">@completed</div>
+                    <div class="cd-mini-label">Completed</div>
+                </div>
+                <div class="cd-mini-divider"></div>
+                <div class="cd-mini-stat">
+                    <div class="cd-mini-value" style="color:#7C3AED;">₦@spent.ToString("N0")</div>
+                    <div class="cd-mini-label">Total Spent</div>
+                </div>
+            </div>
+
+            <!-- CONTACT INFO -->
+            <div class="cd-contact-list">
+                @if (!string.IsNullOrEmpty(Model.PhoneNumber))
+                {
+                    <div class="cd-contact-item">
+                        <i class="bi bi-telephone"></i>
+                        <span>@Model.PhoneNumber</span>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(Model.Location))
+                {
+                    <div class="cd-contact-item">
+                        <i class="bi bi-geo-alt"></i>
+                        <span>@Model.Location</span>
+                    </div>
+                }
+                @if (Model.CreatedAt.HasValue)
+                {
+                    <div class="cd-contact-item">
+                        <i class="bi bi-calendar3 icon-purple icon-purple"></i>
+                        <span>Joined @Model.CreatedAt.Value.ToString("MMM yyyy")</span>
+                    </div>
+                }
+            </div>
+
+            <!-- BOOK FOR THIS CUSTOMER -->
+            <a href="/Business/BookForCustomer" class="cd-book-btn">
+                <i class="bi bi-calendar-plus me-2"></i>Book Appointment
+            </a>
+
+        </div>
+    </div>
+
+    <!-- RIGHT — APPOINTMENTS -->
+    <div class="col-lg-8 col-12">
+
+        <!-- STATS ROW -->
+        <div class="cd-stats mb-4">
+            <div class="cd-stat">
+                <div class="cd-stat-icon" style="background:#EDE9FE; color:#7C3AED;">
+                    <i class="bi bi-calendar3 icon-purple icon-purple"></i>
+                </div>
+                <div>
+                    <div class="cd-stat-value">@total</div>
+                    <div class="cd-stat-label">Total</div>
+                </div>
+            </div>
+            <div class="cd-stat">
+                <div class="cd-stat-icon" style="background:#EFF6FF; color:#2563EB;">
+                    <i class="bi bi-clock-history"></i>
+                </div>
+                <div>
+                    <div class="cd-stat-value">@booked</div>
+                    <div class="cd-stat-label">Upcoming</div>
+                </div>
+            </div>
+            <div class="cd-stat">
+                <div class="cd-stat-icon" style="background:#F0FDF4; color:#16A34A;">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+                <div>
+                    <div class="cd-stat-value">@completed</div>
+                    <div class="cd-stat-label">Completed</div>
+                </div>
+            </div>
+            <div class="cd-stat">
+                <div class="cd-stat-icon" style="background:#FFF7ED; color:#EA580C;">
+                    <i class="bi bi-currency-exchange icon-green"></i>
+                </div>
+                <div>
+                    <div class="cd-stat-value">₦@spent.ToString("N0")</div>
+                    <div class="cd-stat-label">Revenue</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- APPOINTMENT HISTORY -->
+        <div class="cd-card">
+            <div class="cd-card-header">
+                <div>
+                    <h6 class="cd-card-title">Appointment History</h6>
+                    <p class="cd-card-sub">All bookings with your business</p>
+                </div>
+                <span class="cd-count-badge">@total</span>
+            </div>
+
+            @if (!appointments.Any())
+            {
+                <div class="cd-empty">
+                    <i class="bi bi-calendar-x fs-2 mb-2"></i>
+                    <p>No appointments yet with this customer.</p>
+                </div>
+            }
+            else
+            {
+                <div class="cd-appt-list">
+                    @foreach (var a in appointments)
+                    {
+                        var statusClass = a.Status switch
+                        {
+                            "Booked" => "st-booked",
+                            "Completed" => "st-completed",
+                            "Cancelled" => "st-cancelled",
+                            _ => "st-default"
+                        };
+
+                        <div class="cd-appt-row">
+                            <div class="cd-appt-date-col">
+                                <div class="cd-appt-date">@a.AppointmentDate.ToString("MMM d, yyyy")</div>
+                                <div class="cd-appt-time">@a.AppointmentTime.ToString("hh:mm tt")</div>
+                            </div>
+                            <div class="cd-appt-service">
+                                @(a.Service?.Name ?? "General Appointment")
+                            </div>
+                            <div class="cd-appt-price">₦@((a.Price ?? 0).ToString("N0"))</div>
+                            <span class="cd-appt-badge @statusClass">@a.Status</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- DESCRIPTION -->
+        @if (!string.IsNullOrEmpty(Model.Description))
+        {
+            <div class="cd-card mt-4">
+                <div class="cd-card-header">
+                    <div>
+                        <h6 class="cd-card-title">About</h6>
+                        <p class="cd-card-sub">Customer's profile description</p>
+                    </div>
+                    <i class="bi bi-person-lines-fill" style="font-size:1.2rem; color:#7C3AED; opacity:.4;"></i>
+                </div>
+                <p style="font-size:14px; color:var(--text-muted); line-height:1.7; margin:0;">
+                    @Model.Description
+                </p>
+            </div>
+        }
+
+    </div>
+
+</div>
+
+<style>
+    .cd-back-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 9px 16px;
+        border-radius: 10px;
+        background: var(--surface, #fff);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .cd-back-btn:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+    /* Profile card */
+    .cd-profile-card {
+        background: var(--surface, #fff);
+        border-radius: 20px;
+        padding: 28px 22px;
+        border: 1px solid var(--border, #E5E7EB);
+        box-shadow: var(--shadow-md);
+        text-align: center;
+        position: sticky;
+        top: 90px;
+    }
+
+    .cd-avatar-wrap {
+        position: relative;
+        display: inline-block;
+        margin-bottom: 14px;
+    }
+
+    .cd-avatar-img {
+        width: 90px;
+        height: 90px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid var(--surface, #fff);
+        box-shadow: 0 4px 14px rgba(124,58,237,0.2);
+    }
+
+    .cd-avatar-initials {
+        width: 90px;
+        height: 90px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+        color: #fff;
+        font-size: 1.8rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 14px rgba(124,58,237,0.25);
+    }
+
+    .cd-online-dot {
+        position: absolute;
+        bottom: 4px;
+        right: 4px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #10B981;
+        border: 2px solid var(--surface, #fff);
+    }
+
+    .cd-name {
+        font-size: 1.1rem;
+        font-weight: 800;
+        color: var(--text-main);
+        margin-bottom: 4px;
+    }
+
+    .cd-email {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin-bottom: 12px;
+    }
+
+    .cd-role-badge {
+        display: inline-block;
+        background: #ECFDF5;
+        color: #065F46;
+        padding: 5px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 16px;
+    }
+
+    .cd-mini-stats {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: var(--surface-2, #F8F9FC);
+        border-radius: 12px;
+        padding: 14px;
+        margin-bottom: 16px;
+    }
+
+    .cd-mini-stat {
+        text-align: center;
+    }
+
+    .cd-mini-value {
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text-main);
+    }
+
+    .cd-mini-label {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-top: 2px;
+    }
+
+    .cd-mini-divider {
+        width: 1px;
+        height: 30px;
+        background: var(--border, #E5E7EB);
+    }
+
+    .cd-contact-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 18px;
+        text-align: left;
+    }
+
+    .cd-contact-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        color: var(--text-muted);
+    }
+
+        .cd-contact-item i {
+            color: #7C3AED;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+    .cd-book-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 11px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+        box-shadow: 0 4px 12px rgba(124,58,237,0.3);
+    }
+
+        .cd-book-btn:hover {
+            opacity: .9;
+            color: #fff;
+        }
+
+    /* Stats */
+    .cd-stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+    }
+
+    .cd-stat {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 14px;
+        padding: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .cd-stat-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+
+    .cd-stat-value {
+        font-size: 1.1rem;
+        font-weight: 800;
+        color: var(--text-main);
+        line-height: 1;
+    }
+
+    .cd-stat-label {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-top: 2px;
+    }
+
+    /* Info card */
+    .cd-card {
+        background: var(--surface, #fff);
+        border-radius: 18px;
+        padding: 22px;
+        border: 1px solid var(--border, #E5E7EB);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .cd-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 18px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border, #E5E7EB);
+    }
+
+    .cd-card-title {
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--text-main);
+        margin-bottom: 2px;
+    }
+
+    .cd-card-sub {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin: 0;
+    }
+
+    .cd-count-badge {
+        background: #EDE9FE;
+        color: #7C3AED;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 20px;
+    }
+
+    /* Appointment list */
+    .cd-appt-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+    }
+
+    .cd-appt-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--border, #E5E7EB);
+        flex-wrap: wrap;
+    }
+
+        .cd-appt-row:last-child {
+            border-bottom: none;
+        }
+
+    .cd-appt-date-col {
+        min-width: 100px;
+        flex-shrink: 0;
+    }
+
+    .cd-appt-date {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+
+    .cd-appt-time {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-top: 1px;
+    }
+
+    .cd-appt-service {
+        flex: 1;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-main);
+        min-width: 100px;
+    }
+
+    .cd-appt-price {
+        font-size: 13px;
+        font-weight: 700;
+        color: #7C3AED;
+        flex-shrink: 0;
+    }
+
+    .cd-appt-badge {
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    .st-booked {
+        background: #EFF6FF;
+        color: #2563EB;
+    }
+
+    .st-completed {
+        background: #F0FDF4;
+        color: #16A34A;
+    }
+
+    .st-cancelled {
+        background: #FEF2F2;
+        color: #DC2626;
+    }
+
+    .st-default {
+        background: #F3F4F6;
+        color: #6B7280;
+    }
+
+    .cd-empty {
+        text-align: center;
+        padding: 36px 20px;
+        color: var(--text-muted);
+        font-size: 14px;
+    }
+
+    /* Dark mode */
+    body.dark-mode .cd-profile-card,
+    body.dark-mode .cd-stat,
+    body.dark-mode .cd-card {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .cd-mini-stats {
+        background: #161C2D;
+    }
+
+    body.dark-mode .cd-mini-divider {
+        background: #2D3748;
+    }
+
+    body.dark-mode .cd-back-btn {
+        background: #1E2435;
+        border-color: #2D3748;
+        color: #94A3B8;
+    }
+
+    @@media (max-width: 768px) {
+        .cd-stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>

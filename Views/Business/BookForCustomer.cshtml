@@ -1,0 +1,619 @@
+﻿@{
+    ViewData["Title"] = "Book for Customer";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var customers = ViewBag.Customers as List<Bookify.Models.User> ?? new();
+    var slots = ViewBag.Slots as List<Bookify.Models.TimeSlot> ?? new();
+
+    var groupedSlots = slots
+        .GroupBy(s => s.SlotDate)
+        .OrderBy(g => g.Key)
+        .ToList();
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-8 col-lg-10 col-12">
+
+        <!-- HEADER -->
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <div>
+                <h4 class="fw-bold mb-1" style="color:var(--text-main);">Book for Customer</h4>
+                <p class="mb-0" style="font-size:13px; color:var(--text-muted);">
+                    Manually create an appointment on behalf of a customer
+                </p>
+            </div>
+            <a href="/Business/Dashboard" class="bfc-back-btn">
+                <i class="bi bi-arrow-left me-2"></i>Dashboard
+            </a>
+        </div>
+
+        <!-- ERROR -->
+        @if (ViewBag.Error != null)
+        {
+            <div class="bfc-alert bfc-alert-error mb-4">
+                <i class="bi bi-exclamation-circle-fill me-2"></i>
+                @ViewBag.Error
+            </div>
+        }
+
+        @if (!customers.Any())
+        {
+            <div class="bfc-empty">
+                <div class="bfc-empty-icon"><i class="bi bi-person-fill icon-cyan"></i></div>
+                <h5 class="bfc-empty-title">No customers yet</h5>
+                <p class="bfc-empty-sub">Customers will appear here once they register on the platform.</p>
+            </div>
+        }
+        else if (!slots.Any())
+        {
+            <div class="bfc-empty">
+                <div class="bfc-empty-icon"><i class="bi bi-calendar3 icon-purple icon-purple"></i></div>
+                <h5 class="bfc-empty-title">No available slots</h5>
+                <p class="bfc-empty-sub">
+                    You have no open time slots. Generate slots first before booking.
+                </p>
+                <a href="/Business/GenerateWeeklySlots" class="bfc-primary-btn mt-3">
+                    <i class="bi bi-lightning-charge me-2"></i>Generate Slots
+                </a>
+            </div>
+        }
+        else
+        {
+            <form asp-action="BookForCustomer" method="post">
+
+                <div class="row g-4">
+
+                    <!-- LEFT — CUSTOMER SELECTION -->
+                    <div class="col-lg-6">
+                        <div class="bfc-card">
+
+                            <div class="bfc-card-header">
+                                <div class="bfc-card-icon" style="background:#EDE9FE; color:#7C3AED;">
+                                    <i class="bi bi-person"></i>
+                                </div>
+                                <div>
+                                    <div class="bfc-card-title">Select Customer</div>
+                                    <div class="bfc-card-sub">@customers.Count customer@(customers.Count != 1 ? "s" : "") available</div>
+                                </div>
+                            </div>
+
+                            <!-- SEARCH -->
+                            <input type="text"
+                                   id="customerSearch"
+                                   class="bfc-search"
+                                   placeholder="Search customers..."
+                                   oninput="filterCustomers(this.value)" />
+
+                            <!-- CUSTOMER LIST -->
+                            <div class="bfc-list" id="customerList">
+                                @foreach (var customer in customers)
+                                {
+                                    <label class="bfc-list-item" for="cust-@customer.UserId">
+                                        <input type="radio"
+                                               name="SelectedUserId"
+                                               id="cust-@customer.UserId"
+                                               value="@customer.UserId"
+                                               required />
+                                        <div class="bfc-item-avatar">
+                                            @customer.FullName.Substring(0, 1).ToUpper()
+                                        </div>
+                                        <div class="bfc-item-info">
+                                            <div class="bfc-item-name">@customer.FullName</div>
+                                            <div class="bfc-item-sub">@customer.Email</div>
+                                        </div>
+                                        <i class="bi bi-check-circle-fill bfc-check-icon"></i>
+                                    </label>
+                                }
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- RIGHT — SLOT SELECTION -->
+                    <div class="col-lg-6">
+                        <div class="bfc-card">
+
+                            <div class="bfc-card-header">
+                                <div class="bfc-card-icon" style="background:#F0FDF4; color:#16A34A;">
+                                    <i class="bi bi-clock"></i>
+                                </div>
+                                <div>
+                                    <div class="bfc-card-title">Select Time Slot</div>
+                                    <div class="bfc-card-sub">@slots.Count slot@(slots.Count != 1 ? "s" : "") available</div>
+                                </div>
+                            </div>
+
+                            <div class="bfc-slots-scroll">
+                                @foreach (var group in groupedSlots)
+                                {
+                                    var isToday = group.Key == DateOnly.FromDateTime(DateTime.Today);
+
+                                    <div class="bfc-slot-day">
+                                        <div class="bfc-slot-day-label">
+                                            @if (isToday)
+                                            {
+                                                <span class="bfc-today-tag">Today</span>
+                                            }
+                                            @group.Key.ToString("dddd, MMM d")
+                                        </div>
+
+                                        <div class="bfc-slot-grid">
+                                            @foreach (var slot in group.OrderBy(s => s.SlotTime))
+                                            {
+                                                <label class="bfc-slot-tile" for="slot-@slot.SlotId">
+                                                    <input type="radio"
+                                                           name="SelectedSlotId"
+                                                           id="slot-@slot.SlotId"
+                                                           value="@slot.SlotId"
+                                                           required />
+                                                    @slot.SlotTime.ToString("hh:mm tt")
+                                                </label>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- BOOKING SUMMARY -->
+                <div class="bfc-summary mt-4" id="bookingSummary" style="display:none;">
+                    <div class="bfc-summary-inner">
+                        <div class="bfc-summary-icon">
+                            <i class="bi bi-calendar-check"></i>
+                        </div>
+                        <div>
+                            <div class="bfc-summary-title">Ready to Book</div>
+                            <div class="bfc-summary-detail" id="summaryDetail">—</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ACTIONS -->
+                <div class="d-flex gap-3 mt-4">
+                    <button type="submit" class="bfc-primary-btn">
+                        <i class="bi bi-calendar-plus me-2"></i>Confirm Booking
+                    </button>
+                    <a href="/Business/Dashboard" class="bfc-cancel-btn">Cancel</a>
+                </div>
+
+            </form>
+        }
+
+    </div>
+</div>
+
+<style>
+    .bfc-back-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 9px 16px;
+        border-radius: 10px;
+        background: var(--surface, #fff);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .bfc-back-btn:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+    .bfc-alert {
+        display: flex;
+        align-items: center;
+        padding: 14px 18px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .bfc-alert-error {
+        background: #FEF2F2;
+        color: #991B1B;
+        border-left: 3px solid #EF4444;
+    }
+
+    .bfc-empty {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 20px;
+        padding: 60px 30px;
+        text-align: center;
+    }
+
+    .bfc-empty-icon {
+        font-size: 3rem;
+        margin-bottom: 14px;
+    }
+
+    .bfc-empty-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 8px;
+    }
+
+    .bfc-empty-sub {
+        font-size: 14px;
+        color: var(--text-muted);
+        max-width: 300px;
+        margin: 0 auto;
+    }
+
+    /* Card */
+    .bfc-card {
+        background: var(--surface, #fff);
+        border-radius: 18px;
+        border: 1px solid var(--border, #E5E7EB);
+        padding: 22px;
+        box-shadow: var(--shadow-sm);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .bfc-card-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border, #E5E7EB);
+    }
+
+    .bfc-card-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .bfc-card-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+
+    .bfc-card-sub {
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+
+    /* Search */
+    .bfc-search {
+        width: 100%;
+        padding: 9px 14px;
+        border-radius: 10px;
+        border: 1.5px solid var(--border, #E5E7EB);
+        font-size: 13px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background: var(--surface-2, #FAFAFA);
+        color: var(--text-main);
+        transition: border-color 0.2s;
+    }
+
+        .bfc-search:focus {
+            border-color: #7C3AED;
+            outline: none;
+        }
+
+    /* Customer list */
+    .bfc-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 340px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+
+    .bfc-list-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1.5px solid var(--border, #E5E7EB);
+        background: var(--surface-2, #FAFAFA);
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+        .bfc-list-item input {
+            display: none;
+        }
+
+        .bfc-list-item:hover {
+            border-color: #7C3AED;
+        }
+
+        .bfc-list-item:has(input:checked) {
+            border-color: #7C3AED;
+            background: #F5F3FF;
+        }
+
+    .bfc-item-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+        color: #fff;
+        font-weight: 800;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .bfc-item-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+
+    .bfc-item-sub {
+        font-size: 11px;
+        color: var(--text-muted);
+    }
+
+    .bfc-check-icon {
+        margin-left: auto;
+        font-size: 16px;
+        color: #D1D5DB;
+        transition: color 0.2s;
+        flex-shrink: 0;
+    }
+
+    .bfc-list-item:has(input:checked) .bfc-check-icon {
+        color: #7C3AED;
+    }
+
+    /* Slots */
+    .bfc-slots-scroll {
+        max-height: 380px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        scrollbar-width: thin;
+    }
+
+    .bfc-slot-day-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .bfc-today-tag {
+        background: #7C3AED;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 10px;
+    }
+
+    .bfc-slot-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+        gap: 8px;
+    }
+
+    .bfc-slot-tile {
+        display: block;
+        text-align: center;
+        padding: 10px 6px;
+        border-radius: 10px;
+        border: 1.5px solid var(--border, #E5E7EB);
+        background: var(--surface-2, #FAFAFA);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-main);
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+        .bfc-slot-tile input {
+            display: none;
+        }
+
+        .bfc-slot-tile:hover {
+            border-color: #7C3AED;
+            color: #7C3AED;
+        }
+
+        .bfc-slot-tile:has(input:checked) {
+            background: #7C3AED;
+            color: #fff;
+            border-color: #7C3AED;
+            box-shadow: 0 4px 10px rgba(124,58,237,0.3);
+        }
+
+    /* Summary */
+    .bfc-summary {
+        background: linear-gradient(135deg, #F5F3FF, #EDE9FE);
+        border: 1px solid #DDD6FE;
+        border-radius: 14px;
+        padding: 16px 20px;
+        animation: fadeIn 0.3s ease;
+    }
+
+    @@keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .bfc-summary-inner {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .bfc-summary-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: #7C3AED;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .bfc-summary-title {
+        font-size: 14px;
+        font-weight: 800;
+        color: #5B21B6;
+    }
+
+    .bfc-summary-detail {
+        font-size: 13px;
+        color: #7C3AED;
+        margin-top: 2px;
+    }
+
+    /* Buttons */
+    .bfc-primary-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 24px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+        text-decoration: none;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        transition: all 0.2s;
+        box-shadow: 0 4px 14px rgba(124,58,237,0.35);
+    }
+
+        .bfc-primary-btn:hover {
+            opacity: .9;
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+    .bfc-cancel-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 20px;
+        border-radius: 12px;
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-muted);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .bfc-cancel-btn:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+    body.dark-mode .bfc-card,
+    body.dark-mode .bfc-empty {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .bfc-list-item,
+    body.dark-mode .bfc-slot-tile {
+        background: #161C2D;
+        border-color: #2D3748;
+    }
+
+        body.dark-mode .bfc-list-item:has(input:checked) {
+            background: #2E1065;
+        }
+
+    body.dark-mode .bfc-search {
+        background: #161C2D;
+        border-color: #2D3748;
+        color: #F1F5F9;
+    }
+
+    body.dark-mode .bfc-summary {
+        background: linear-gradient(135deg, #2E1065, #1E1044);
+        border-color: #4C1D95;
+    }
+
+    body.dark-mode .bfc-back-btn,
+    body.dark-mode .bfc-cancel-btn {
+        background: #1E2435;
+        border-color: #2D3748;
+        color: #94A3B8;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        // Customer search filter
+        function filterCustomers(query) {
+            const items = document.querySelectorAll('.bfc-list-item');
+            const q = query.toLowerCase();
+            items.forEach(item => {
+                const name  = item.querySelector('.bfc-item-name')?.textContent.toLowerCase() ?? '';
+                const email = item.querySelector('.bfc-item-sub')?.textContent.toLowerCase()  ?? '';
+                item.style.display = (name.includes(q) || email.includes(q)) ? '' : 'none';
+            });
+        }
+
+        // Update booking summary when selections change
+        document.querySelectorAll('input[name="SelectedUserId"]').forEach(r => {
+            r.addEventListener('change', updateSummary);
+        });
+        document.querySelectorAll('input[name="SelectedSlotId"]').forEach(r => {
+            r.addEventListener('change', updateSummary);
+        });
+
+        function updateSummary() {
+            const custRadio = document.querySelector('input[name="SelectedUserId"]:checked');
+            const slotRadio = document.querySelector('input[name="SelectedSlotId"]:checked');
+
+            if (!custRadio || !slotRadio) return;
+
+            const custName  = custRadio.closest('.bfc-list-item')
+                                ?.querySelector('.bfc-item-name')?.textContent ?? '—';
+            const slotLabel = slotRadio.closest('.bfc-slot-tile')?.textContent.trim() ?? '—';
+            const dayLabel  = slotRadio.closest('.bfc-slot-day')
+                                ?.querySelector('.bfc-slot-day-label')?.textContent.trim() ?? '';
+
+            const summary = document.getElementById('bookingSummary');
+            const detail  = document.getElementById('summaryDetail');
+
+            detail.textContent = `${custName}  ·  ${dayLabel}  ·  ${slotLabel}`;
+            summary.style.display = 'block';
+        }
+    </script>
+}

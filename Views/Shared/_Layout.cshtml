@@ -1,0 +1,1019 @@
+﻿@using System.Security.Claims
+@inject Bookify.Models.BookifyDbContext Db
+
+
+@{
+    var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    int unreadCount = 0;
+    string? profileImageUrl = null;
+    if (userId != null)
+    {
+        int id = int.Parse(userId);
+        if (User.IsInRole("Business"))
+        {
+            unreadCount = Db.Notifications.Count(n => n.BusinessId == id && !n.IsRead);
+            profileImageUrl = Db.Businesses
+                .Where(b => b.BusinessId == id)
+                .Select(b => b.ProfileImage)
+                .FirstOrDefault();
+        }
+        else
+        {
+            unreadCount = Db.Notifications.Count(n => n.UserId == id && !n.IsRead);
+            profileImageUrl = Db.Users
+                .Where(u => u.UserId == id)
+                .Select(u => u.ProfileImage)
+                .FirstOrDefault();
+        }
+    }
+
+    string currentPath = Context.Request.Path.ToString().ToLower();
+
+    bool IsActive(string path) =>
+        currentPath.StartsWith(path.ToLower());
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Bookify</title>
+
+    <!-- BOOTSTRAP -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <!-- BOOTSTRAP ICONS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+    <!-- GOOGLE FONTS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- SITE CSS -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+    <style>
+        /* ============================================================
+           ROOT VARIABLES
+        ============================================================ */
+        :root {
+            --sidebar-bg:       #0F1117;
+            --sidebar-width:    260px;
+            --accent:           #7C3AED;
+            --accent-light:     #8B5CF6;
+            --accent-glow:      rgba(124, 58, 237, 0.25);
+            --surface:          #ffffff;
+            --surface-2:        #F8F7FF;
+            --text-main:        #111827;
+            --text-muted:       #6B7280;
+            --border:           #E5E7EB;
+            --danger:           #EF4444;
+            --success:          #10B981;
+            --radius:           14px;
+            --shadow-sm:        0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+            --shadow-md:        0 4px 16px rgba(0,0,0,0.08);
+            --shadow-lg:        0 10px 30px rgba(0,0,0,0.10);
+            --transition:       0.22s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body.dark-mode {
+            --surface:    #1E2435;
+            --surface-2:  #161C2D;
+            --text-main:  #F1F5F9;
+            --text-muted: #94A3B8;
+            --border:     #2D3748;
+        }
+
+        /* ============================================================
+           GLOBAL
+        ============================================================ */
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--surface-2);
+            color: var(--text-main);
+            overflow-x: hidden;
+            transition: background var(--transition), color var(--transition);
+        }
+
+        a { text-decoration: none; color: inherit; }
+
+        /* ============================================================
+           LAYOUT SHELL
+        ============================================================ */
+        .app-shell {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ============================================================
+           SIDEBAR
+        ============================================================ */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--sidebar-bg);
+            position: fixed;
+            top: 0; left: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+            z-index: 1000;
+            transition: transform var(--transition);
+            overflow: hidden;
+        }
+
+        /* Top gradient accent bar */
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent), #06B6D4);
+        }
+
+        .sidebar-header {
+            padding: 28px 22px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            flex-shrink: 0;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent), #06B6D4);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-text span {
+            color: var(--accent-light);
+        }
+
+        .sidebar-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 22px;
+            background: rgba(255,255,255,0.04);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            flex-shrink: 0;
+        }
+
+        .user-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), #06B6D4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .user-info-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-info-role {
+            font-size: 11px;
+            color: rgba(255,255,255,0.4);
+        }
+
+        /* Nav scroll area */
+        .sidebar-nav {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 14px;
+            scrollbar-width: none;
+        }
+        .sidebar-nav::-webkit-scrollbar { display: none; }
+
+        .nav-section {
+            margin-bottom: 8px;
+        }
+
+        .nav-section-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: rgba(255,255,255,0.28);
+            padding: 10px 10px 6px;
+        }
+
+        .nav-link-item {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            color: rgba(255,255,255,0.58);
+            font-size: 14px;
+            font-weight: 500;
+            transition: all var(--transition);
+            margin-bottom: 2px;
+            position: relative;
+        }
+
+        .nav-link-item i {
+            font-size: 16px;
+            width: 20px;
+            text-align: center;
+            flex-shrink: 0;
+            transition: transform var(--transition);
+        }
+
+        .nav-link-item:hover {
+            background: rgba(255,255,255,0.07);
+            color: #fff;
+        }
+
+        .nav-link-item:hover i {
+            transform: translateX(2px);
+        }
+
+        .nav-link-item.active {
+            background: linear-gradient(135deg, var(--accent), #6D28D9);
+            color: #fff;
+            box-shadow: 0 4px 14px var(--accent-glow);
+            font-weight: 600;
+        }
+
+        .nav-link-item.active i {
+            transform: none;
+        }
+
+        /* Notification badge on sidebar */
+        .nav-badge {
+            margin-left: auto;
+            background: var(--danger);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 20px;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            background: rgba(255,255,255,0.06);
+            margin: 10px 0;
+        }
+
+        /* Bottom section */
+        .sidebar-footer {
+            padding: 14px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            flex-shrink: 0;
+        }
+
+        .logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            color: rgba(255,255,255,0.5);
+            font-size: 14px;
+            font-weight: 500;
+            transition: all var(--transition);
+            width: 100%;
+        }
+
+        .logout-btn:hover {
+            background: rgba(239,68,68,0.12);
+            color: #FCA5A5;
+        }
+
+        /* ============================================================
+           MOBILE OVERLAY
+        ============================================================ */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            backdrop-filter: blur(2px);
+        }
+
+        /* ============================================================
+           MAIN CONTENT
+        ============================================================ */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ============================================================
+           TOPBAR
+        ============================================================ */
+        .topbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 0 28px;
+            height: 66px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            transition: background var(--transition), border-color var(--transition);
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .menu-toggle {
+            display: none;
+            width: 38px;
+            height: 38px;
+            border: none;
+            background: var(--surface-2);
+            border-radius: 10px;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--text-main);
+            font-size: 18px;
+            transition: background var(--transition);
+        }
+
+        .menu-toggle:hover { background: var(--border); }
+
+        .page-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            border: none;
+            background: var(--surface-2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 17px;
+            transition: all var(--transition);
+            position: relative;
+            text-decoration: none;
+        }
+
+        .icon-btn:hover {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .notif-dot {
+            position: absolute;
+            top: 6px; right: 6px;
+            width: 8px; height: 8px;
+            background: var(--danger);
+            border-radius: 50%;
+            border: 2px solid var(--surface);
+        }
+
+        .notif-count {
+            position: absolute;
+            top: -4px; right: -4px;
+            background: var(--danger);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 10px;
+            min-width: 18px;
+            text-align: center;
+            border: 2px solid var(--surface);
+        }
+
+        .user-chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--surface-2);
+            padding: 6px 12px 6px 6px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: background var(--transition);
+            border: 1px solid var(--border);
+        }
+
+        .user-chip:hover { background: var(--border); }
+
+        .chip-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), #06B6D4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .chip-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+            max-width: 120px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ============================================================
+           PAGE BODY
+        ============================================================ */
+        .page-body {
+            padding: 28px;
+            flex: 1;
+        }
+
+        /* ============================================================
+           TOAST ALERTS
+        ============================================================ */
+        .toast-container-custom {
+            position: fixed;
+            top: 80px;
+            right: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast-alert {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            min-width: 280px;
+            box-shadow: var(--shadow-lg);
+            animation: slideInRight 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            border-left: 4px solid;
+        }
+
+        .toast-success {
+            background: #ECFDF5;
+            color: #065F46;
+            border-color: var(--success);
+        }
+
+        .toast-error {
+            background: #FEF2F2;
+            color: #991B1B;
+            border-color: var(--danger);
+        }
+
+        .toast-info {
+            background: #EFF6FF;
+            color: #1E40AF;
+            border-color: #3B82F6;
+        }
+
+        @@keyframes slideInRight {
+            from { opacity: 0; transform: translateX(60px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+
+        @@keyframes slideOutRight {
+            from { opacity: 1; transform: translateX(0); }
+            to   { opacity: 0; transform: translateX(60px); }
+        }
+
+        /* ============================================================
+           DARK MODE
+        ============================================================ */
+        body.dark-mode .topbar {
+            background: #1E2435;
+            border-color: #2D3748;
+        }
+
+        body.dark-mode .user-chip,
+        body.dark-mode .icon-btn,
+        body.dark-mode .menu-toggle {
+            background: #161C2D;
+            border-color: #2D3748;
+        }
+
+        body.dark-mode .user-chip:hover,
+        body.dark-mode .menu-toggle:hover {
+            background: #2D3748;
+        }
+
+        body.dark-mode .toast-success {
+            background: #064E3B;
+            color: #A7F3D0;
+        }
+
+        body.dark-mode .toast-error {
+            background: #7F1D1D;
+            color: #FCA5A5;
+        }
+
+        /* ============================================================
+           RESPONSIVE
+        ============================================================ */
+        @@media (max-width: 991px) {
+            .sidebar {
+                transform: translateX(calc(-1 * var(--sidebar-width)));
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar-overlay.open {
+                display: block;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .menu-toggle {
+                display: flex;
+            }
+
+            .page-body {
+                padding: 18px;
+            }
+
+            .topbar {
+                padding: 0 18px;
+            }
+        }
+
+        @@media (max-width: 576px) {
+            .chip-name { display: none; }
+        }
+
+        /* ============================================================
+           COLORED ICON UTILITIES
+        ============================================================ */
+        .icon-purple {
+            color: #7C3AED;
+        }
+
+        .icon-blue {
+            color: #2563EB;
+        }
+
+        .icon-green {
+            color: #16A34A;
+        }
+
+        .icon-red {
+            color: #EF4444;
+        }
+
+        .icon-orange {
+            color: #EA580C;
+        }
+
+        .icon-yellow {
+            color: #D97706;
+        }
+
+        .icon-cyan {
+            color: #0891B2;
+        }
+
+        .icon-pink {
+            color: #DB2777;
+        }
+
+        .icon-gold {
+            color: #F59E0B;
+        }
+
+        .icon-bg-purple {
+            background: #EDE9FE;
+            color: #7C3AED;
+            border-radius: 8px;
+            padding: 4px 7px;
+        }
+
+        .icon-bg-blue {
+            background: #EFF6FF;
+            color: #2563EB;
+            border-radius: 8px;
+            padding: 4px 7px;
+        }
+
+        .icon-bg-green {
+            background: #F0FDF4;
+            color: #16A34A;
+            border-radius: 8px;
+            padding: 4px 7px;
+        }
+
+        .icon-bg-red {
+            background: #FEF2F2;
+            color: #EF4444;
+            border-radius: 8px;
+            padding: 4px 7px;
+        }
+
+        .icon-bg-orange {
+            background: #FFF7ED;
+            color: #EA580C;
+            border-radius: 8px;
+            padding: 4px 7px;
+        }
+
+        .icon-bg-gold {
+            background: #FFFBEB;
+            color: #D97706;
+            border-radius: 8px;
+            padding: 4px 7px;
+        }
+
+        .icon-bg-cyan {
+            background: #ECFEFF;
+            color: #0891B2;
+            border-radius: 8px;
+            padding: 4px 7px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-shell">
+
+        <!-- ============================================================
+             SIDEBAR
+        ============================================================ -->
+        <aside class="sidebar" id="sidebar">
+
+            <!-- Logo -->
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <div class="logo-icon">
+                        <i class="bi bi-calendar-check-fill" style="font-size:18px; color:#fff;"></i>
+                    </div>
+                    <div class="logo-text">Book<span>ify</span></div>
+                </div>
+            </div>
+
+            <!-- User info -->
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div class="sidebar-user">
+                    <div class="user-avatar" style="overflow:hidden; padding:0;">
+                        @if (!string.IsNullOrEmpty(profileImageUrl))
+                        {
+                            <img src="@Url.Content(profileImageUrl)"
+                                 style="width:100%;height:100%;object-fit:cover;border-radius:50%;"
+                                 alt="Profile" />
+                        }
+                        else
+                        {
+                            @(User.Identity?.Name?.Length > 0 ? User.Identity.Name[0].ToString().ToUpper() : "U")
+                        }
+                    </div>
+                    And
+                    <div>
+                        <div class="user-info-name">@User.Identity.Name</div>
+                        <div class="user-info-role">
+                            @(User.IsInRole("Business") ? "Business Account" : "Customer")
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Nav -->
+            <nav class="sidebar-nav">
+
+                <!-- BUSINESS MENU -->
+                @if (User.IsInRole("Business"))
+                {
+                    <div class="nav-section">
+                        <div class="nav-section-label">Business</div>
+
+                        <a href="/Business/Dashboard"
+                           class="nav-link-item @(IsActive("/business/dashboard") ? "active" : "")">
+                            <i class="bi bi-speedometer2"></i>
+                            Dashboard
+                        </a>
+
+                        <a href="/Business/Analytics"
+                           class="nav-link-item @(IsActive("/business/analytics") ? "active" : "")">
+                            <i class="bi bi-graph-up-arrow icon-blue"></i>
+                            Analytics
+                        </a>
+
+                        <a href="/Service/Index"
+                           class="nav-link-item @(IsActive("/service") ? "active" : "")">
+                            <i class="bi bi-grid-1x2"></i>
+                            Services
+                        </a>
+
+                        <a href="/Business/Appointments"
+                           class="nav-link-item @(IsActive("/business/appointments") ? "active" : "")">
+                            <i class="bi bi-calendar-check"></i>
+                            Appointments
+                        </a>
+
+                        <a href="/Business/ManageSlots"
+                           class="nav-link-item @(IsActive("/business/manageslots") ? "active" : "")">
+                            <i class="bi bi-clock-history"></i>
+                            Manage Slots
+                        </a>
+
+                        <a href="/Business/SetHours"
+                           class="nav-link-item @(IsActive("/business/sethours") ? "active" : "")">
+                            <i class="bi bi-alarm"></i>
+                            Working Hours
+                        </a>
+                    </div>
+                }
+
+                <!-- CUSTOMER MENU -->
+                @if (User.IsInRole("Customer"))
+                {
+                    <div class="nav-section">
+                        <div class="nav-section-label">Explore</div>
+
+                        <a href="/Home/Index"
+                           class="nav-link-item @(IsActive("/home") ? "active" : "")">
+                            <i class="bi bi-house icon-purple"></i>
+                            Home
+                        </a>
+
+                        <a href="/Favorite/MyFavorites"
+                           class="nav-link-item @(IsActive("/favorite") ? "active" : "")">
+                            <i class="bi bi-heart"></i>
+                            Favorites
+                        </a>
+
+                        <a href="/Appointment/MyAppointments"
+                           class="nav-link-item @(IsActive("/appointment") ? "active" : "")">
+                            <i class="bi bi-calendar3 icon-purple icon-purple"></i>
+                            My Appointments
+                        </a>
+                    </div>
+                }
+
+                <div class="sidebar-divider"></div>
+
+                <!-- ACCOUNT (ALL ROLES) -->
+                <div class="nav-section">
+                    <div class="nav-section-label">Account</div>
+
+                    <a href="/Notification/Index"
+                       class="nav-link-item @(IsActive("/notification") ? "active" : "")">
+                        <i class="bi bi-bell"></i>
+                        Notifications
+                        @if (unreadCount > 0)
+                        {
+                            <span class="nav-badge">@unreadCount</span>
+                        }
+                    </a>
+
+                    <a href="/Account/Profile"
+                       class="nav-link-item @(IsActive("/account/profile") ? "active" : "")">
+                        <i class="bi bi-person-circle"></i>
+                        Profile
+                    </a>
+
+                    <a href="/Account/EditProfile"
+                       class="nav-link-item @(IsActive("/account/editprofile") ? "active" : "")">
+                        <i class="bi bi-pencil-square icon-blue"></i>
+                        Edit Profile
+                    </a>
+                </div>
+
+            </nav>
+
+            <!-- Logout at bottom -->
+            <div class="sidebar-footer">
+                <a href="/Account/Logout" class="logout-btn">
+                    <i class="bi bi-box-arrow-left"></i>
+                    Sign Out
+                </a>
+            </div>
+
+        </aside>
+
+        <!-- Overlay for mobile -->
+        <div class="sidebar-overlay" id="sidebarOverlay"
+             onclick="closeSidebar()"></div>
+
+        <!-- ============================================================
+             MAIN CONTENT
+        ============================================================ -->
+        <div class="main-content">
+
+            <!-- TOPBAR -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="menu-toggle" onclick="toggleSidebar()">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <h1 class="page-title">@ViewData["Title"]</h1>
+                </div>
+
+                <div class="topbar-right">
+
+                    <!-- Notifications -->
+                    <a href="/Notification/Index" class="icon-btn" title="Notifications">
+                        <i class="bi bi-bell"></i>
+                        @if (unreadCount > 0)
+                        {
+                            <span class="notif-count">@(unreadCount > 99 ? "99+" : unreadCount.ToString())</span>
+                        }
+                    </a>
+
+                    <!-- Dark mode toggle -->
+                    <button class="icon-btn" onclick="toggleDarkMode()" title="Toggle dark mode">
+                        <i class="bi bi-moon-stars" id="darkIcon"></i>
+                    </button>
+
+                    <!-- User chip -->
+                    <a href="/Account/Profile" class="user-chip">
+                        <div class="chip-avatar" style="overflow:hidden; padding:0;">
+                            @if (!string.IsNullOrEmpty(profileImageUrl))
+                            {
+                                <img src="@Url.Content(profileImageUrl)"
+                                     style="width:100%;height:100%;object-fit:cover;border-radius:50%;"
+                                     alt="Profile" />
+                            }
+                            else
+                            {
+                                @(User.Identity?.Name?.Length > 0
+                                                            ? User.Identity.Name[0].ToString().ToUpper()
+                                                            : "U")
+                                                        }
+                        </div>
+                        <span class="chip-name">@User.Identity?.Name</span>
+                    </a>
+
+                </div>
+            </header>
+
+            <!-- TOAST NOTIFICATIONS -->
+            <div class="toast-container-custom" id="toastContainer">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="toast-alert toast-success" id="autoToast">
+                        <i class="bi bi-check-circle-fill icon-green"></i>
+                        @TempData["Success"]
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="toast-alert toast-error" id="autoToast">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        @TempData["Error"]
+                    </div>
+                }
+            </div>
+
+            <!-- PAGE BODY -->
+            <main class="page-body">
+                @RenderBody()
+            </main>
+
+        </div>
+
+    </div>
+
+    <!-- ============================================================
+         SCRIPTS
+    ============================================================ -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+
+        // =========================================
+        // SIDEBAR TOGGLE
+        // =========================================
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+        }
+
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('open');
+        }
+
+        // =========================================
+        // DARK MODE
+        // =========================================
+        function toggleDarkMode() {
+            const isDark = document.body.classList.toggle('dark-mode');
+            localStorage.setItem('bookify-theme', isDark ? 'dark' : 'light');
+            updateDarkIcon(isDark);
+        }
+
+        function updateDarkIcon(isDark) {
+            const icon = document.getElementById('darkIcon');
+            if (!icon) return;
+            icon.className = isDark ? 'bi bi-sun' : 'bi bi-moon-stars';
+        }
+
+        // Load saved theme
+        (function () {
+            const saved = localStorage.getItem('bookify-theme');
+            if (saved === 'dark') {
+                document.body.classList.add('dark-mode');
+                updateDarkIcon(true);
+            }
+        })();
+
+        // =========================================
+        // AUTO-DISMISS TOASTS
+        // =========================================
+        document.addEventListener('DOMContentLoaded', function () {
+            const toasts = document.querySelectorAll('.toast-alert');
+            toasts.forEach(function (toast) {
+                setTimeout(function () {
+                    toast.style.animation = 'slideOutRight 0.3s ease forwards';
+                    setTimeout(function () { toast.remove(); }, 300);
+                }, 4000);
+            });
+        });
+
+        // =========================================
+        // LOADING STATE ON FORM SUBMIT
+        // =========================================
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('form').forEach(function (form) {
+                form.addEventListener('submit', function () {
+                    const btn = form.querySelector('button[type="submit"]');
+                    if (btn && !btn.dataset.noLoading) {
+                        btn.dataset.originalText = btn.innerHTML;
+                        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+                        btn.disabled = true;
+                    }
+                });
+            });
+        });
+
+    </script>
+
+    @RenderSection("Scripts", required: false)
+
+</body>
+</html>

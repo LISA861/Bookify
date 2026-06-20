@@ -1,0 +1,177 @@
+﻿@model Bookify.Models.Business
+
+@{
+    ViewData["Title"] = "Business Profile";
+    Layout = "_DashboardLayout";
+}
+
+<div class="row">
+
+    <!-- LEFT PROFILE -->
+    <div class="col-lg-4 col-md-5 col-12 mb-4">
+
+        <div class="card-custom text-center p-4">
+
+            <!-- BUSINESS IMAGE -->
+            <div class="mb-3">
+
+                @if (!string.IsNullOrEmpty(Model.Thumbnail))
+                {
+                    <img src="@Url.Content(Model.Thumbnail)"
+                         class="rounded shadow"
+                         style="width:160px; height:160px; object-fit:cover;" />
+                }
+                else
+                {
+                    <img src="https://ui-avatars.com/api/?name=@Model.Name&background=6C63FF&color=fff&size=160"
+                         class="rounded shadow"
+                         style="width:160px; height:160px; object-fit:cover;" />
+                }
+
+            </div>
+
+            <!-- NAME -->
+            <h3 class="fw-bold mb-2">
+                @Model.Name
+            </h3>
+
+            <!-- LOCATION -->
+            <p class="text-muted mb-2">
+                <i class="bi bi-geo-alt-fill icon-red"></i> @Model.Location
+            </p>
+
+            <!-- EMAIL -->
+            <p class="text-muted mb-3">
+                ✉️ @Model.Email
+            </p>
+
+            <!-- PRICE -->
+            <div class="mb-3">
+
+                <span class="badge bg-success px-3 py-2">
+                    ₦@Model.PricePerSlot per booking
+                </span>
+
+            </div>
+
+            <!-- STATUS -->
+            <div>
+
+                <span class="badge bg-primary px-3 py-2">
+                    Active Business
+                </span>
+
+            </div>
+
+            <div class="mt-4">
+
+                <a href="/Account/EditBusinessProfile"
+                   class="btn-main">
+
+                    <i class="bi bi-pencil-square icon-blue"></i> Edit Business Profile
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- RIGHT DETAILS -->
+    <div class="col-lg-8 col-md-7 col-12">
+
+        <!-- BUSINESS DETAILS -->
+        <div class="card-custom p-4 mb-4">
+
+            <h4 class="fw-bold mb-4">
+                Business Information
+            </h4>
+
+            <div class="row">
+
+                <!-- NAME -->
+                <div class="col-md-6 mb-4">
+
+                    <label class="fw-semibold mb-2">
+                        Business Name
+                    </label>
+
+                    <input type="text"
+                           class="form-control"
+                           value="@Model.Name"
+                           disabled />
+
+                </div>
+
+                <!-- EMAIL -->
+                <div class="col-md-6 mb-4">
+
+                    <label class="fw-semibold mb-2">
+                        Email Address
+                    </label>
+
+                    <input type="text"
+                           class="form-control"
+                           value="@Model.Email"
+                           disabled />
+
+                </div>
+
+                <!-- LOCATION -->
+                <div class="col-md-6 mb-4">
+
+                    <label class="fw-semibold mb-2">
+                        Location
+                    </label>
+
+                    <input type="text"
+                           class="form-control"
+                           value="@Model.Location"
+                           disabled />
+
+                </div>
+
+                <!-- PRICE -->
+                <div class="col-md-6 mb-4">
+
+                    <label class="fw-semibold mb-2">
+                        Price Per Slot
+                    </label>
+
+                    <input type="text"
+                           class="form-control"
+                           value="₦@Model.PricePerSlot"
+                           disabled />
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- DESCRIPTION -->
+        <div class="card-custom p-4">
+
+            <h4 class="fw-bold mb-3">
+                About Business
+            </h4>
+
+            @if (!string.IsNullOrEmpty(Model.Description))
+            {
+                <p class="text-muted">
+                    @Model.Description
+                </p>
+            }
+            else
+            {
+                <p class="text-muted">
+                    No business description added yet.
+                </p>
+            }
+
+        </div>
+
+    </div>
+
+</div>

@@ -1,0 +1,925 @@
+﻿@model List<Bookify.Models.Appointment>
+
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var business = ViewBag.Business as Bookify.Models.Business;
+    int total = Model.Count;
+    int booked = Model.Count(a => a.Status == "Booked");
+    int completed = Model.Count(a => a.Status == "Completed");
+    int cancelled = Model.Count(a => a.Status == "Cancelled");
+    decimal revenue = Model
+        .Where(a => a.Status == "Completed")
+        .Sum(a => a.Price ?? 0);
+}
+
+<!-- ============================================================
+     WELCOME BANNER
+============================================================ -->
+<div class="dash-welcome mb-4">
+    <div class="dash-welcome-left">
+        <div class="dash-avatar">
+            @if (!string.IsNullOrEmpty(business?.ProfileImage))
+            {
+                <img src="@Url.Content(business.ProfileImage)"
+                     style="width:100%;height:100%;object-fit:cover;border-radius:50%;"
+                     alt="@business?.Name" />
+            }
+            else
+            {
+                @(business?.Name?.Substring(0, Math.Min(2, business?.Name?.Length ?? 0)).ToUpper() ?? "BZ")
+            }
+        </div>
+        <div>
+            <h4 class="dash-welcome-title">
+                Welcome back, @(business?.Name ?? "Business") <i class="bi bi-hand-wave-fill icon-gold"></i>
+            </h4>
+            <p class="dash-welcome-sub">
+                @DateTime.Now.ToString("dddd, MMMM d yyyy") ·
+                @if (business?.IsPublic == true)
+                {
+                    <span class="status-live">
+                        <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>Live
+                    </span>
+                }
+                else
+                {
+                    <span class="status-hidden">
+                        <i class="bi bi-eye-slash me-1"></i>Hidden
+                    </span>
+                }
+            </p>
+        </div>
+    </div>
+
+    <div class="dash-welcome-actions">
+        <!-- PUBLISH / HIDE -->
+        @if (business?.IsPublic == true)
+        {
+            <form asp-controller="Account" asp-action="HideBusiness" method="post">
+                <button type="submit" class="dash-action-btn btn-hide">
+                    <i class="bi bi-eye-slash me-2"></i>Hide Business
+                </button>
+            </form>
+        }
+        else
+        {
+            <form asp-controller="Account" asp-action="PublishBusiness" method="post">
+                <button type="submit" class="dash-action-btn btn-publish">
+                    <i class="bi bi-globe me-2"></i>Go Live
+                </button>
+            </form>
+        }
+
+        <a href="/Account/EditProfile" class="dash-action-btn btn-edit">
+            <i class="bi bi-pencil-square me-2"></i>Edit Profile
+        </a>
+    </div>
+</div>
+
+<!-- PROFILE INCOMPLETE WARNING -->
+@if (business?.ProfileCompleted == false)
+{
+    <div class="profile-warning mb-4">
+        <i class="bi bi-exclamation-triangle-fill me-2 flex-shrink-0"></i>
+        <div>
+            <strong>Complete your profile</strong> — Add a description, phone number,
+            location, and profile image before going live.
+            <a href="/Account/EditProfile" class="profile-warning-link">Complete now →</a>
+        </div>
+    </div>
+}
+
+<!-- ============================================================
+     STATS
+============================================================ -->
+<div class="dash-stats mb-4">
+
+    <div class="dash-stat">
+        <div class="dash-stat-icon" style="background:#EDE9FE; color:#7C3AED;">
+            <i class="bi bi-calendar3 icon-purple icon-purple"></i>
+        </div>
+        <div class="dash-stat-body">
+            <div class="dash-stat-value">@total</div>
+            <div class="dash-stat-label">Total Appointments</div>
+        </div>
+    </div>
+
+    <div class="dash-stat">
+        <div class="dash-stat-icon" style="background:#EFF6FF; color:#2563EB;">
+            <i class="bi bi-clock-history"></i>
+        </div>
+        <div class="dash-stat-body">
+            <div class="dash-stat-value">@booked</div>
+            <div class="dash-stat-label">Upcoming</div>
+        </div>
+    </div>
+
+    <div class="dash-stat">
+        <div class="dash-stat-icon" style="background:#F0FDF4; color:#16A34A;">
+            <i class="bi bi-check-circle"></i>
+        </div>
+        <div class="dash-stat-body">
+            <div class="dash-stat-value">@completed</div>
+            <div class="dash-stat-label">Completed</div>
+        </div>
+    </div>
+
+    <div class="dash-stat">
+        <div class="dash-stat-icon" style="background:#FFF7ED; color:#EA580C;">
+            <i class="bi bi-cash-coin"></i>
+        </div>
+        <div class="dash-stat-body">
+            <div class="dash-stat-value">₦@revenue.ToString("N0")</div>
+            <div class="dash-stat-label">Revenue Earned</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ============================================================
+     QUICK ACTIONS
+============================================================ -->
+<div class="dash-section-header mb-3">
+    <h5 class="dash-section-title">Quick Actions</h5>
+</div>
+
+<div class="quick-actions mb-5">
+
+    <a href="/Business/BookForCustomer" class="quick-card">
+        <div class="quick-icon" style="background:#EDE9FE; color:#7C3AED;">
+            <i class="bi bi-calendar-plus"></i>
+        </div>
+        <div class="quick-label">Book for Customer</div>
+        <div class="quick-sub">Manual booking</div>
+    </a>
+
+    <a href="/Business/ManageSlots" class="quick-card">
+        <div class="quick-icon" style="background:#EFF6FF; color:#2563EB;">
+            <i class="bi bi-clock-history"></i>
+        </div>
+        <div class="quick-label">Manage Slots</div>
+        <div class="quick-sub">Edit availability</div>
+    </a>
+
+    <a href="/Business/GenerateWeeklySlots" class="quick-card">
+        <div class="quick-icon" style="background:#F0FDF4; color:#16A34A;">
+            <i class="bi bi-magic"></i>
+        </div>
+        <div class="quick-label">Generate Slots</div>
+        <div class="quick-sub">Auto-fill schedule</div>
+    </a>
+
+    <a href="/Business/SetHours" class="quick-card">
+        <div class="quick-icon" style="background:#FFF7ED; color:#EA580C;">
+            <i class="bi bi-alarm"></i>
+        </div>
+        <div class="quick-label">Working Hours</div>
+        <div class="quick-sub">Set open days</div>
+    </a>
+
+    <a href="/Service/Index" class="quick-card">
+        <div class="quick-icon" style="background:#FDF4FF; color:#A21CAF;">
+            <i class="bi bi-grid-1x2"></i>
+        </div>
+        <div class="quick-label">Services</div>
+        <div class="quick-sub">Manage offerings</div>
+    </a>
+
+    <a href="/Business/Analytics" class="quick-card">
+        <div class="quick-icon" style="background:#ECFEFF; color:#0891B2;">
+            <i class="bi bi-graph-up-arrow icon-blue"></i>
+        </div>
+        <div class="quick-label">Analytics</div>
+        <div class="quick-sub">View performance</div>
+    </a>
+
+</div>
+
+<!-- ============================================================
+     RECENT APPOINTMENTS
+============================================================ -->
+<div class="dash-section-header mb-3">
+    <h5 class="dash-section-title">Recent Appointments</h5>
+    @if (Model.Any())
+    {
+        <a href="/Business/Appointments" class="dash-see-all">
+            See all <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="dash-empty">
+        <div class="dash-empty-icon"><i class="bi bi-calendar3 icon-purple icon-purple"></i></div>
+        <h5 class="dash-empty-title">No appointments yet</h5>
+        <p class="dash-empty-sub">
+            Once customers start booking your services,
+            appointments will appear here.
+        </p>
+        @if (business?.IsPublic != true)
+        {
+            <form asp-controller="Account" asp-action="PublishBusiness" method="post">
+                <button type="submit" class="dash-action-btn btn-publish">
+                    <i class="bi bi-globe me-2"></i>Publish Business to Get Bookings
+                </button>
+            </form>
+        }
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var a in Model.Take(6))
+        {
+            var statusClass = a.Status switch
+            {
+                "Booked" => "appt-booked",
+                "Completed" => "appt-completed",
+                "Cancelled" => "appt-cancelled",
+                _ => "appt-default"
+            };
+
+            var statusIcon = a.Status switch
+            {
+                "Booked" => "bi-clock-history",
+                "Completed" => "bi-check-circle-fill",
+                "Cancelled" => "bi-x-circle-fill",
+                _ => "bi-question-circle"
+            };
+
+            var daysUntil = (a.AppointmentDate.ToDateTime(TimeOnly.MinValue) - DateTime.Today).Days;
+
+            <div class="col-xl-4 col-lg-6 col-12">
+                <div class="appt-card">
+
+                    <!-- CARD HEADER -->
+                    <div class="appt-card-header">
+                        <div class="appt-user-avatar">
+                            @(a.User?.FullName?.Substring(0, 1).ToUpper() ?? "?")
+                        </div>
+                        <div class="appt-user-info">
+                            <div class="appt-user-name">@(a.User?.FullName ?? "Unknown")</div>
+                            <div class="appt-user-service">
+                                @(a.Service?.Name ?? "General Appointment")
+                            </div>
+                        </div>
+                        <span class="appt-status @statusClass">
+                            <i class="bi @statusIcon me-1"></i>@a.Status
+                        </span>
+                    </div>
+
+                    <!-- DETAILS -->
+                    <div class="appt-details-row">
+                        <div class="appt-detail-chip">
+                            <i class="bi bi-calendar3 icon-purple icon-purple"></i>
+                            @a.AppointmentDate.ToString("MMM d, yyyy")
+                        </div>
+                        <div class="appt-detail-chip">
+                            <i class="bi bi-clock"></i>
+                            @a.AppointmentTime.ToString("hh:mm tt")
+                        </div>
+                        @if (a.Price.HasValue)
+                        {
+                            <div class="appt-detail-chip">
+                                <i class="bi bi-currency-exchange icon-green"></i>
+                                ₦@a.Price.Value.ToString("N0")
+                            </div>
+                        }
+                        @if (a.Status == "Booked" && daysUntil >= 0 && daysUntil <= 2)
+                        {
+                            <div class="appt-detail-chip chip-urgent">
+                                <i class="bi bi-alarm"></i>
+                                @(daysUntil == 0 ? "Today" : daysUntil == 1 ? "Tomorrow" : $"In {daysUntil}d")
+                            </div>
+                        }
+                    </div>
+
+                    <!-- ACTIONS -->
+                    <div class="appt-card-actions">
+                        <a href="/Business/CustomerDetails/@a.UserId"
+                           class="appt-btn appt-btn-view">
+                            <i class="bi bi-person me-1"></i>Customer
+                        </a>
+
+                        @if (a.Status == "Booked")
+                        {
+                            <form asp-controller="Business"
+                                  asp-action="Complete"
+                                  asp-route-id="@a.AppointmentId"
+                                  method="post" style="flex:1;">
+                                <button type="submit"
+                                        class="appt-btn appt-btn-complete w-100">
+                                    <i class="bi bi-check-lg me-1"></i>Complete
+                                </button>
+                            </form>
+
+                            <form asp-controller="Business"
+                                  asp-action="CancelAppointment"
+                                  asp-route-id="@a.AppointmentId"
+                                  method="post">
+                                <button type="submit"
+                                        class="appt-btn appt-btn-cancel"
+                                        onclick="return confirm('Cancel this appointment?')">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </form>
+                        }
+                    </div>
+
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (Model.Count > 6)
+    {
+        <div class="text-center mt-4">
+            <a href="/Business/Appointments" class="btn-see-all">
+                View All @Model.Count Appointments
+                <i class="bi bi-arrow-right ms-2"></i>
+            </a>
+        </div>
+    }
+}
+
+<style>
+    /* ============================================================
+           WELCOME BANNER
+        ============================================================ */
+    .dash-welcome {
+        background: var(--surface, #fff);
+        border-radius: 20px;
+        padding: 24px 28px;
+        border: 1px solid var(--border, #E5E7EB);
+        box-shadow: var(--shadow-sm);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .dash-welcome-left {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .dash-avatar {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: #fff;
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+
+    .dash-welcome-title {
+        font-size: 1.1rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        margin-bottom: 3px;
+    }
+
+    .dash-welcome-sub {
+        font-size: 13px;
+        color: var(--text-muted, #6B7280);
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .status-live {
+        display: inline-flex;
+        align-items: center;
+        color: #16A34A;
+        font-weight: 700;
+        font-size: 12px;
+    }
+
+    .status-hidden {
+        display: inline-flex;
+        align-items: center;
+        color: #6B7280;
+        font-weight: 600;
+        font-size: 12px;
+    }
+
+    .dash-welcome-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .dash-action-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 18px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+    .btn-publish {
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(124,58,237,0.3);
+    }
+
+        .btn-publish:hover {
+            opacity: .9;
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+    .btn-hide {
+        background: #FEF2F2;
+        color: #DC2626;
+        border: 1.5px solid #FECACA;
+    }
+
+        .btn-hide:hover {
+            background: #DC2626;
+            color: #fff;
+            border-color: #DC2626;
+        }
+
+    .btn-edit {
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-main, #111827);
+    }
+
+        .btn-edit:hover {
+            background: var(--border);
+        }
+
+    /* ============================================================
+           PROFILE WARNING
+        ============================================================ */
+    .profile-warning {
+        display: flex;
+        align-items: flex-start;
+        gap: 4px;
+        background: #FFFBEB;
+        border: 1px solid #FDE68A;
+        border-left: 3px solid #F59E0B;
+        border-radius: 12px;
+        padding: 14px 18px;
+        font-size: 13px;
+        color: #92400E;
+        line-height: 1.55;
+    }
+
+    .profile-warning-link {
+        color: #D97706;
+        font-weight: 700;
+        margin-left: 6px;
+        text-decoration: none;
+    }
+
+        .profile-warning-link:hover {
+            text-decoration: underline;
+        }
+
+    /* ============================================================
+           STATS
+        ============================================================ */
+    .dash-stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+    }
+
+    .dash-stat {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        box-shadow: var(--shadow-sm);
+        transition: transform 0.2s;
+    }
+
+        .dash-stat:hover {
+            transform: translateY(-2px);
+        }
+
+    .dash-stat-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+
+    .dash-stat-value {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        line-height: 1;
+    }
+
+    .dash-stat-label {
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+        margin-top: 3px;
+    }
+
+    .dash-stat-trend {
+        margin-left: auto;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 20px;
+    }
+
+        .dash-stat-trend.up {
+            background: #ECFDF5;
+            color: #16A34A;
+        }
+
+    /* ============================================================
+           QUICK ACTIONS
+        ============================================================ */
+    .quick-actions {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 12px;
+    }
+
+    .quick-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 20px 12px;
+        background: var(--surface, #fff);
+        border: 1.5px solid var(--border, #E5E7EB);
+        border-radius: 16px;
+        text-decoration: none;
+        text-align: center;
+        transition: all 0.2s;
+    }
+
+        .quick-card:hover {
+            border-color: #7C3AED;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(124,58,237,0.12);
+        }
+
+    .quick-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+    }
+
+    .quick-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+    }
+
+    .quick-sub {
+        font-size: 10px;
+        color: var(--text-muted, #9CA3AF);
+    }
+
+    /* ============================================================
+           SECTION HEADER
+        ============================================================ */
+    .dash-section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .dash-section-title {
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        margin: 0;
+    }
+
+    .dash-see-all {
+        font-size: 13px;
+        font-weight: 600;
+        color: #7C3AED;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+    }
+
+        .dash-see-all:hover {
+            text-decoration: underline;
+        }
+
+    /* ============================================================
+           EMPTY STATE
+        ============================================================ */
+    .dash-empty {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 20px;
+        padding: 60px 30px;
+        text-align: center;
+    }
+
+    .dash-empty-icon {
+        font-size: 3rem;
+        margin-bottom: 14px;
+    }
+
+    .dash-empty-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 8px;
+    }
+
+    .dash-empty-sub {
+        font-size: 14px;
+        color: var(--text-muted);
+        margin-bottom: 20px;
+        max-width: 320px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    /* ============================================================
+           APPOINTMENT CARD
+        ============================================================ */
+    .appt-card {
+        background: var(--surface, #fff);
+        border-radius: 16px;
+        border: 1px solid var(--border, #E5E7EB);
+        padding: 20px;
+        transition: transform 0.2s, box-shadow 0.2s;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+        .appt-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 28px rgba(0,0,0,0.07);
+        }
+
+    .appt-card-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .appt-user-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #7C3AED, #06B6D4);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+
+    .appt-user-name {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+    }
+
+    .appt-user-service {
+        font-size: 12px;
+        color: var(--text-muted, #6B7280);
+    }
+
+    .appt-status {
+        margin-left: auto;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+    }
+
+    .appt-booked {
+        background: #EFF6FF;
+        color: #2563EB;
+    }
+
+    .appt-completed {
+        background: #F0FDF4;
+        color: #16A34A;
+    }
+
+    .appt-cancelled {
+        background: #FEF2F2;
+        color: #DC2626;
+    }
+
+    .appt-default {
+        background: #F3F4F6;
+        color: #6B7280;
+    }
+
+    .appt-details-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .appt-detail-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        background: var(--surface-2, #F8F9FC);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted, #6B7280);
+    }
+
+    .chip-urgent {
+        background: #FFFBEB;
+        border-color: #FDE68A;
+        color: #D97706;
+    }
+
+    .appt-card-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: auto;
+    }
+
+    .appt-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+    .appt-btn-view {
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-main, #111827);
+        flex: 1;
+    }
+
+        .appt-btn-view:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+    .appt-btn-complete {
+        background: #F0FDF4;
+        border: 1.5px solid #BBF7D0;
+        color: #16A34A;
+    }
+
+        .appt-btn-complete:hover {
+            background: #16A34A;
+            color: #fff;
+            border-color: #16A34A;
+        }
+
+    .appt-btn-cancel {
+        background: #FEF2F2;
+        border: 1.5px solid #FECACA;
+        color: #DC2626;
+        padding: 8px 12px;
+    }
+
+        .appt-btn-cancel:hover {
+            background: #DC2626;
+            color: #fff;
+            border-color: #DC2626;
+        }
+
+    /* See all */
+    .btn-see-all {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 28px;
+        border-radius: 12px;
+        background: var(--surface, #fff);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: #7C3AED;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .btn-see-all:hover {
+            background: #7C3AED;
+            color: #fff;
+            border-color: #7C3AED;
+        }
+
+    /* ============================================================
+           DARK MODE
+        ============================================================ */
+    body.dark-mode .dash-welcome,
+    body.dark-mode .dash-stat,
+    body.dark-mode .quick-card,
+    body.dark-mode .appt-card,
+    body.dark-mode .dash-empty,
+    body.dark-mode .btn-see-all {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .appt-detail-chip {
+        background: #161C2D;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .btn-edit {
+        background: #161C2D;
+        border-color: #2D3748;
+        color: #F1F5F9;
+    }
+
+    body.dark-mode .profile-warning {
+        background: #292524;
+        border-color: #78350F;
+        color: #FCD34D;
+    }
+
+    body.dark-mode .appt-btn-view {
+        background: #161C2D;
+        border-color: #2D3748;
+        color: #F1F5F9;
+    }
+
+    @@media (max-width: 1024px) {
+        .quick-actions {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .dash-stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .quick-actions {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .dash-welcome {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .dash-stats {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .quick-actions {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>

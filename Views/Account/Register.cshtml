@@ -1,0 +1,179 @@
+﻿@model Bookify.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Create Account";
+    Layout = "~/Views/Shared/_SimpleLayout.cshtml";
+}
+
+<div class="auth-card">
+
+    <!-- HEADER -->
+    <h2 class="auth-card-title">Create your account ✨</h2>
+    <p class="auth-card-sub">Join thousands of users on Bookify — it's free</p>
+
+    <!-- VALIDATION SUMMARY -->
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+
+    <!-- FORM -->
+    <form asp-action="Register" method="post" novalidate>
+
+        <!-- ROLE SELECTOR -->
+        <div class="mb-4">
+            <label class="form-label">I want to</label>
+            <div class="role-selector">
+
+                <label class="role-card">
+                    <input asp-for="Role" type="radio" value="Customer" />
+                    <span class="role-card-icon"><i class="bi bi-person-fill icon-cyan"></i></span>
+                    <div class="role-card-label">Book Services</div>
+                    <div class="role-card-sub">I'm a customer</div>
+                </label>
+
+                <label class="role-card">
+                    <input asp-for="Role" type="radio" value="Business" />
+                    <span class="role-card-icon"><i class="bi bi-building"></i></span>
+                    <div class="role-card-label">Offer Services</div>
+                    <div class="role-card-sub">I'm a business</div>
+                </label>
+
+            </div>
+            <span asp-validation-for="Role" class="text-danger"></span>
+        </div>
+
+        <!-- FULL NAME -->
+        <div class="mb-3">
+            <label class="form-label" id="nameLabel">Full Name</label>
+            <div class="input-group-custom">
+                <i class="bi bi-person input-icon"></i>
+                <input asp-for="FullName"
+                       class="form-control"
+                       placeholder="Your full name"
+                       autocomplete="name" />
+            </div>
+            <span asp-validation-for="FullName" class="text-danger"></span>
+        </div>
+
+        <!-- EMAIL -->
+        <div class="mb-3">
+            <label class="form-label">Email address</label>
+            <div class="input-group-custom">
+                <i class="bi bi-envelope input-icon"></i>
+                <input asp-for="Email"
+                       class="form-control"
+                       placeholder="you@example.com"
+                       autocomplete="email" />
+            </div>
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+
+        <!-- PASSWORD -->
+        <div class="mb-4">
+            <label class="form-label">Password</label>
+            <div class="input-group-custom">
+                <i class="bi bi-lock input-icon"></i>
+                <input asp-for="Password"
+                       type="password"
+                       id="passwordInput"
+                       class="form-control"
+                       placeholder="Create a strong password"
+                       autocomplete="new-password"
+                       style="padding-right: 44px;"
+                       oninput="checkStrength(this.value)" />
+                <button type="button"
+                        class="password-toggle"
+                        onclick="togglePassword('passwordInput', this)"
+                        tabindex="-1">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </div>
+            <span asp-validation-for="Password" class="text-danger"></span>
+
+            <!-- PASSWORD STRENGTH BAR -->
+            <div class="mt-2" id="strengthWrap" style="display:none;">
+                <div style="height:4px; background:#E5E7EB; border-radius:4px; overflow:hidden;">
+                    <div id="strengthBar"
+                         style="height:100%; width:0%; border-radius:4px; transition:all 0.3s;"></div>
+                </div>
+                <div id="strengthLabel"
+                     style="font-size:11px; margin-top:4px; font-weight:600;"></div>
+            </div>
+        </div>
+
+        <!-- SUBMIT -->
+        <button type="submit" class="btn-auth">
+            Create Account
+        </button>
+
+    </form>
+
+    <!-- BUSINESS NOTE -->
+    <div id="businessNote"
+         style="display:none; margin-top:16px; background:#F5F3FF;
+                border:1px solid #DDD6FE; border-radius:10px;
+                padding:12px 14px; font-size:12px; color:#5B21B6;">
+        <i class="bi bi-info-circle-fill me-1"></i>
+        After registering, you'll complete your business profile before going live.
+    </div>
+
+    <!-- FOOTER -->
+    <div class="auth-link-row">
+        Already have an account?
+        <a asp-action="Login">Sign in</a>
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // =====================================================
+        // UPDATE LABEL & NOTE BASED ON ROLE
+        // =====================================================
+        document.querySelectorAll('input[name="Role"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                const isBusiness = this.value === 'Business';
+
+                document.getElementById('nameLabel').textContent =
+                    isBusiness ? 'Business Name' : 'Full Name';
+
+                document.getElementById('businessNote').style.display =
+                    isBusiness ? 'block' : 'none';
+
+                document.querySelector('[placeholder]').placeholder =
+                    isBusiness ? 'Your business name' : 'Your full name';
+            });
+        });
+
+        // =====================================================
+        // PASSWORD STRENGTH
+        // =====================================================
+        function checkStrength(value) {
+            const wrap  = document.getElementById('strengthWrap');
+            const bar   = document.getElementById('strengthBar');
+            const label = document.getElementById('strengthLabel');
+
+            if (!value) { wrap.style.display = 'none'; return; }
+
+            wrap.style.display = 'block';
+
+            let score = 0;
+            if (value.length >= 8)          score++;
+            if (/[A-Z]/.test(value))        score++;
+            if (/[0-9]/.test(value))        score++;
+            if (/[^A-Za-z0-9]/.test(value)) score++;
+
+            const levels = [
+                { pct: '25%', color: '#EF4444', text: 'Weak' },
+                { pct: '50%', color: '#F59E0B', text: 'Fair' },
+                { pct: '75%', color: '#3B82F6', text: 'Good' },
+                { pct: '100%',color: '#10B981', text: 'Strong' },
+            ];
+
+            const level = levels[score - 1] || levels[0];
+            bar.style.width  = level.pct;
+            bar.style.background = level.color;
+            label.textContent    = level.text;
+            label.style.color    = level.color;
+        }
+    </script>
+}

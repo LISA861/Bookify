@@ -1,0 +1,462 @@
+﻿@model List<Bookify.Models.Service>
+
+@{
+    ViewData["Title"] = "Services";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    int totalServices = Model.Count;
+    int activeServices = Model.Count(s => s.IsActive);
+    int inactiveServices = Model.Count(s => !s.IsActive);
+    decimal minPrice = Model.Any() ? Model.Min(s => s.Price) : 0;
+}
+
+<!-- ============================================================
+     HEADER
+============================================================ -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h4 class="fw-bold mb-1" style="color:var(--text-main);">Services</h4>
+        <p class="mb-0" style="font-size:13px; color:var(--text-muted);">
+            Manage the services your business offers to customers
+        </p>
+    </div>
+    <a href="/Service/Create" class="svc-add-btn">
+        <i class="bi bi-plus-lg me-2"></i>Add Service
+    </a>
+</div>
+
+<!-- ============================================================
+     STATS
+============================================================ -->
+<div class="svc-stats mb-4">
+
+    <div class="svc-stat">
+        <div class="svc-stat-icon" style="background:#EDE9FE; color:#7C3AED;">
+            <i class="bi bi-grid-1x2"></i>
+        </div>
+        <div>
+            <div class="svc-stat-value">@totalServices</div>
+            <div class="svc-stat-label">Total Services</div>
+        </div>
+    </div>
+
+    <div class="svc-stat">
+        <div class="svc-stat-icon" style="background:#F0FDF4; color:#16A34A;">
+            <i class="bi bi-check-circle"></i>
+        </div>
+        <div>
+            <div class="svc-stat-value">@activeServices</div>
+            <div class="svc-stat-label">Active</div>
+        </div>
+    </div>
+
+    <div class="svc-stat">
+        <div class="svc-stat-icon" style="background:#FEF2F2; color:#DC2626;">
+            <i class="bi bi-pause-circle"></i>
+        </div>
+        <div>
+            <div class="svc-stat-value">@inactiveServices</div>
+            <div class="svc-stat-label">Inactive</div>
+        </div>
+    </div>
+
+    <div class="svc-stat">
+        <div class="svc-stat-icon" style="background:#FFF7ED; color:#EA580C;">
+            <i class="bi bi-currency-exchange icon-green"></i>
+        </div>
+        <div>
+            <div class="svc-stat-value">₦@minPrice.ToString("N0")</div>
+            <div class="svc-stat-label">Starting From</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ============================================================
+     EMPTY STATE
+============================================================ -->
+@if (!Model.Any())
+{
+    <div class="svc-empty">
+        <div class="svc-empty-icon"><i class="bi bi-tools icon-orange"></i></div>
+        <h5 class="svc-empty-title">No services yet</h5>
+        <p class="svc-empty-sub">
+            Add your first service so customers can see what you offer and book appointments.
+        </p>
+        <a href="/Service/Create" class="svc-add-btn">
+            <i class="bi bi-plus-lg me-2"></i>Add Your First Service
+        </a>
+    </div>
+}
+else
+{
+    <!-- ============================================================
+         SERVICE GRID
+    ============================================================ -->
+    <div class="row g-4">
+        @foreach (var service in Model)
+        {
+            <div class="col-xl-4 col-lg-4 col-md-6 col-12">
+                <div class="svc-card @(!service.IsActive ? "svc-card-inactive" : "")">
+
+                    <!-- TOP ROW -->
+                    <div class="svc-card-top">
+                        <div class="svc-icon">
+                            <i class="bi bi-scissors"></i>
+                        </div>
+                        <span class="svc-status-badge @(service.IsActive ? "badge-active" : "badge-inactive")">
+                            @if (service.IsActive)
+                            {
+                                <i class="bi bi-check-circle-fill me-1"></i>
+                            }
+                            else
+                            {
+                                <i class="bi bi-pause-circle-fill me-1"></i>
+                            }
+                        @(service.IsActive ? "Active" : "Inactive")
+                    </span>
+                </div>
+
+                <!-- NAME -->
+                <h5 class="svc-name">@service.Name</h5>
+
+                <!-- DESCRIPTION -->
+                <p class="svc-desc">
+                    @(service.Description?.Length > 90
+                                    ? service.Description.Substring(0, 90) + "..."
+                                    : service.Description ?? "No description provided.")
+            </p>
+
+                    <!-- DETAILS -->
+                    <div class="svc-details">
+                        <div class="svc-detail-item">
+                            <i class="bi bi-currency-exchange icon-green"></i>
+                            <div>
+                                <div class="svc-detail-label">Price</div>
+                                <div class="svc-detail-value">₦@service.Price.ToString("N0")</div>
+                            </div>
+                        </div>
+                        <div class="svc-detail-item">
+                            <i class="bi bi-clock"></i>
+                            <div>
+                                <div class="svc-detail-label">Duration</div>
+                                <div class="svc-detail-value">@service.DurationMinutes mins</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ACTIONS -->
+                    <div class="svc-actions">
+                        <a href="/Service/Edit/@service.ServiceId"
+                           class="svc-btn svc-btn-edit">
+                            <i class="bi bi-pencil me-1"></i>Edit
+                        </a>
+                        <form asp-controller="Service"
+                              asp-action="Delete"
+                              asp-route-id="@service.ServiceId"
+                              method="post"
+                              onsubmit="return confirm('Delete @service.Name? This cannot be undone.')"
+                              style="flex:1;">
+                            <button type="submit" class="svc-btn svc-btn-delete w-100">
+                                <i class="bi bi-trash3 me-1"></i>Delete
+                            </button>
+                        </form>
+                    </div>
+
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<style>
+    /* ============================================================
+           ADD BUTTON
+        ============================================================ */
+    .svc-add-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 20px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7C3AED, #6D28D9);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+        box-shadow: 0 4px 12px rgba(124,58,237,0.3);
+        border: none;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+        .svc-add-btn:hover {
+            opacity: .9;
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+    /* ============================================================
+           STATS
+        ============================================================ */
+    .svc-stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+    }
+
+    .svc-stat {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .svc-stat-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        flex-shrink: 0;
+    }
+
+    .svc-stat-value {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        line-height: 1;
+    }
+
+    .svc-stat-label {
+        font-size: 11px;
+        color: var(--text-muted, #6B7280);
+        margin-top: 2px;
+    }
+
+    /* ============================================================
+           EMPTY
+        ============================================================ */
+    .svc-empty {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 20px;
+        padding: 60px 30px;
+        text-align: center;
+    }
+
+    .svc-empty-icon {
+        font-size: 3rem;
+        margin-bottom: 14px;
+    }
+
+    .svc-empty-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 8px;
+    }
+
+    .svc-empty-sub {
+        font-size: 14px;
+        color: var(--text-muted);
+        margin-bottom: 24px;
+        max-width: 320px;
+        margin-left: auto;
+        margin-right: auto;
+        line-height: 1.6;
+    }
+
+    /* ============================================================
+           SERVICE CARD
+        ============================================================ */
+    .svc-card {
+        background: var(--surface, #fff);
+        border-radius: 18px;
+        border: 1px solid var(--border, #E5E7EB);
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        height: 100%;
+        transition: transform 0.25s, box-shadow 0.25s;
+        box-shadow: var(--shadow-sm);
+    }
+
+        .svc-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+        }
+
+    .svc-card-inactive {
+        opacity: 0.75;
+        border-style: dashed;
+    }
+
+    /* Top row */
+    .svc-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .svc-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: #EDE9FE;
+        color: #7C3AED;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+    }
+
+    .svc-status-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .badge-active {
+        background: #F0FDF4;
+        color: #16A34A;
+    }
+
+    .badge-inactive {
+        background: #FEF2F2;
+        color: #DC2626;
+    }
+
+    /* Name & desc */
+    .svc-name {
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text-main, #111827);
+        margin: 0;
+    }
+
+    .svc-desc {
+        font-size: 13px;
+        color: var(--text-muted, #6B7280);
+        line-height: 1.55;
+        margin: 0;
+        flex: 1;
+    }
+
+    /* Details */
+    .svc-details {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .svc-detail-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--surface-2, #F8F9FC);
+        border-radius: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--border, #E5E7EB);
+        font-size: 14px;
+        color: #7C3AED;
+    }
+
+    .svc-detail-label {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: var(--text-muted, #9CA3AF);
+        margin-bottom: 1px;
+    }
+
+    .svc-detail-value {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+    }
+
+    /* Actions */
+    .svc-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .svc-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        transition: all 0.2s;
+        flex: 1;
+    }
+
+    .svc-btn-edit {
+        background: var(--surface-2, #F8F7FF);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-main, #111827);
+    }
+
+        .svc-btn-edit:hover {
+            background: #7C3AED;
+            color: #fff;
+            border-color: #7C3AED;
+        }
+
+    .svc-btn-delete {
+        background: #FEF2F2;
+        border: 1.5px solid #FECACA;
+        color: #DC2626;
+    }
+
+        .svc-btn-delete:hover {
+            background: #DC2626;
+            color: #fff;
+            border-color: #DC2626;
+        }
+
+    /* ============================================================
+           DARK MODE
+        ============================================================ */
+    body.dark-mode .svc-stat,
+    body.dark-mode .svc-card,
+    body.dark-mode .svc-empty {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .svc-detail-item {
+        background: #161C2D;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .svc-btn-edit {
+        background: #161C2D;
+        border-color: #2D3748;
+        color: #F1F5F9;
+    }
+
+    @@media (max-width: 768px) {
+        .svc-stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>

@@ -1,0 +1,143 @@
+﻿@{
+    ViewData["Title"] = "Booking Confirmed";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var appointment = ViewBag.Appointment as Bookify.Models.Appointment;
+    var service = ViewBag.Service as Bookify.Models.Service;
+    var business = ViewBag.Business as Bookify.Models.Business;
+    var payment = ViewBag.Payment as Bookify.Models.Payment;
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6 col-md-8">
+
+            <!-- SUCCESS ANIMATION -->
+            <div class="text-center mb-4">
+                <div class="success-circle mx-auto mb-3">
+                    <i class="bi bi-check-lg text-white"></i>
+                </div>
+                <h2 class="fw-bold">Booking Confirmed!</h2>
+                <p class="text-muted">
+                    Your appointment has been successfully booked and payment received.
+                </p>
+            </div>
+
+            <!-- CONFIRMATION CARD -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-3 text-muted text-uppercase"
+                        style="font-size: 0.75rem; letter-spacing: 1px;">
+                        Appointment Details
+                    </h5>
+
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted">Business</span>
+                        <span class="fw-semibold">@business?.Name</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted">Service</span>
+                        <span class="fw-semibold">@service?.Name</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted">Date</span>
+                        <span class="fw-semibold">
+                            @appointment?.AppointmentDate.ToString("dddd, MMMM d yyyy")
+                        </span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted">Time</span>
+                        <span class="fw-semibold">
+                            @appointment?.AppointmentTime.ToString("hh:mm tt")
+                        </span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted">Status</span>
+                        <span class="badge bg-success rounded-pill px-3 py-2">
+                            @appointment?.Status
+                        </span>
+                    </div>
+
+                    @if (payment != null)
+                    {
+                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                            <span class="text-muted">Payment Ref</span>
+                            <span class="fw-semibold text-primary" style="font-size: 0.85rem;">
+                                @payment.PaymentReference
+                            </span>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                            <span class="text-muted">Payment Status</span>
+                            <span class="badge bg-success rounded-pill px-3 py-2">
+                                @payment.PaymentStatus
+                            </span>
+                        </div>
+                    }
+
+                    <!-- TOTAL -->
+                    <div class="d-flex justify-content-between align-items-center pt-3">
+                        <span class="fw-bold fs-5">Amount Paid</span>
+                        <span class="fw-bold fs-4 text-primary">
+                            ₦@appointment?.Price?.ToString("F2")
+                        </span>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ACTIONS -->
+            <div class="d-grid gap-2">
+                <a asp-controller="Appointment"
+                   asp-action="MyAppointments"
+                   class="btn btn-primary btn-lg rounded-3 fw-semibold py-3">
+                    <i class="bi bi-calendar-check me-2"></i>
+                    View My Appointments
+                </a>
+
+                <a asp-controller="Home"
+                   asp-action="Index"
+                   class="btn btn-outline-secondary rounded-3">
+                    <i class="bi bi-house icon-purple me-2"></i>
+                    Back to Home
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    .success-circle {
+        width: 90px;
+        height: 90px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #28a745, #20c997);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        box-shadow: 0 8px 25px rgba(40, 167, 69, 0.35);
+    }
+
+        .success-circle i {
+            font-size: 2.5rem;
+        }
+
+    @@keyframes popIn {
+        0% {
+            transform: scale(0);
+            opacity: 0;
+        }
+
+        100% {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+</style>

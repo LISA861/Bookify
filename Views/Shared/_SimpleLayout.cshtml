@@ -1,0 +1,607 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Bookify</title>
+
+    <!-- BOOTSTRAP -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <!-- BOOTSTRAP ICONS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+    <!-- GOOGLE FONTS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <style>
+        /* ============================================================
+                   RESET & BASE
+                ============================================================ */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        /* ============================================================
+                   SPLIT LAYOUT
+                ============================================================ */
+        .auth-shell {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ============================================================
+                   LEFT PANEL — decorative brand side
+                ============================================================ */
+        .auth-panel {
+            width: 46%;
+            background: linear-gradient(145deg, #1E0050 0%, #4C1D95 40%, #7C3AED 75%, #06B6D4 100%);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 48px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+            /* Decorative blobs */
+            .auth-panel::before {
+                content: '';
+                position: absolute;
+                width: 420px;
+                height: 420px;
+                background: rgba(255,255,255,0.06);
+                border-radius: 50%;
+                top: -120px;
+                left: -120px;
+            }
+
+            .auth-panel::after {
+                content: '';
+                position: absolute;
+                width: 300px;
+                height: 300px;
+                background: rgba(255,255,255,0.05);
+                border-radius: 50%;
+                bottom: -80px;
+                right: -80px;
+            }
+
+        .panel-blob {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            background: rgba(255,255,255,0.04);
+            border-radius: 50%;
+            bottom: 160px;
+            left: 60px;
+        }
+
+        /* Logo */
+        .panel-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .panel-logo-icon {
+            width: 44px;
+            height: 44px;
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            backdrop-filter: blur(8px);
+        }
+
+        .panel-logo-text {
+            font-size: 24px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.5px;
+        }
+
+        /* Center content */
+        .panel-center {
+            position: relative;
+            z-index: 1;
+        }
+
+        .panel-headline {
+            font-size: 2.4rem;
+            font-weight: 800;
+            color: #fff;
+            line-height: 1.2;
+            margin-bottom: 16px;
+            letter-spacing: -0.5px;
+        }
+
+            .panel-headline span {
+                color: #67E8F9;
+            }
+
+        .panel-sub {
+            font-size: 1rem;
+            color: rgba(255,255,255,0.68);
+            line-height: 1.6;
+            max-width: 340px;
+        }
+
+        /* Feature pills */
+        .panel-features {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 36px;
+        }
+
+        .feature-pill {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 12px;
+            padding: 12px 16px;
+            backdrop-filter: blur(6px);
+            max-width: 320px;
+        }
+
+        .feature-pill-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .feature-pill-text {
+            font-size: 13px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.9);
+        }
+
+        .feature-pill-sub {
+            font-size: 11px;
+            color: rgba(255,255,255,0.5);
+            margin-top: 1px;
+        }
+
+        /* Bottom tagline */
+        .panel-bottom {
+            position: relative;
+            z-index: 1;
+        }
+
+        .panel-tagline {
+            font-size: 12px;
+            color: rgba(255,255,255,0.4);
+        }
+
+        /* ============================================================
+                   RIGHT PANEL — form side
+                ============================================================ */
+        .auth-form-side {
+            flex: 1;
+            background: #FAFAFA;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 48px 40px;
+            position: relative;
+        }
+
+        .auth-form-wrap {
+            width: 100%;
+            max-width: 440px;
+        }
+
+        /* Form card */
+        .auth-card {
+            background: #fff;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.06), 0 1px 4px rgba(0,0,0,0.04);
+            border: 1px solid #F0F0F0;
+        }
+
+        .auth-card-title {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #111827;
+            margin-bottom: 6px;
+            letter-spacing: -0.3px;
+        }
+
+        .auth-card-sub {
+            font-size: 14px;
+            color: #6B7280;
+            margin-bottom: 28px;
+        }
+
+        /* Form inputs */
+        .form-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        .form-control {
+            border-radius: 10px;
+            border: 1.5px solid #E5E7EB;
+            padding: 11px 14px;
+            font-size: 14px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background: #FAFAFA;
+        }
+
+            .form-control:focus {
+                border-color: #7C3AED;
+                box-shadow: 0 0 0 3px rgba(124,58,237,0.12);
+                background: #fff;
+                outline: none;
+            }
+
+            .form-control::placeholder {
+                color: #9CA3AF;
+            }
+
+        .form-select {
+            border-radius: 10px;
+            border: 1.5px solid #E5E7EB;
+            padding: 11px 14px;
+            font-size: 14px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background: #FAFAFA;
+        }
+
+            .form-select:focus {
+                border-color: #7C3AED;
+                box-shadow: 0 0 0 3px rgba(124,58,237,0.12);
+                outline: none;
+            }
+
+        /* Input with icon */
+        .input-group-custom {
+            position: relative;
+        }
+
+            .input-group-custom .input-icon {
+                position: absolute;
+                left: 14px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #9CA3AF;
+                font-size: 16px;
+                pointer-events: none;
+                z-index: 1;
+            }
+
+            .input-group-custom .form-control {
+                padding-left: 40px;
+            }
+
+        /* Password toggle */
+        .password-toggle {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #9CA3AF;
+            cursor: pointer;
+            padding: 0;
+            font-size: 16px;
+            z-index: 2;
+            transition: color 0.2s;
+        }
+
+            .password-toggle:hover {
+                color: #7C3AED;
+            }
+
+        /* Submit button */
+        .btn-auth {
+            width: 100%;
+            padding: 13px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #7C3AED, #6D28D9);
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 14px rgba(124,58,237,0.35);
+            margin-top: 4px;
+        }
+
+            .btn-auth:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 6px 20px rgba(124,58,237,0.45);
+            }
+
+            .btn-auth:active {
+                transform: translateY(0);
+            }
+
+            .btn-auth:disabled {
+                opacity: 0.7;
+                cursor: not-allowed;
+                transform: none;
+            }
+
+        /* Divider */
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 20px 0;
+            color: #D1D5DB;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+            .auth-divider::before,
+            .auth-divider::after {
+                content: '';
+                flex: 1;
+                height: 1px;
+                background: #E5E7EB;
+            }
+
+        /* Auth link */
+        .auth-link-row {
+            text-align: center;
+            font-size: 13px;
+            color: #6B7280;
+            margin-top: 20px;
+        }
+
+            .auth-link-row a {
+                color: #7C3AED;
+                font-weight: 700;
+            }
+
+                .auth-link-row a:hover {
+                    text-decoration: underline;
+                }
+
+        /* Validation */
+        .text-danger {
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .alert {
+            border-radius: 10px;
+            font-size: 13px;
+            padding: 12px 16px;
+            border: none;
+        }
+
+        .alert-danger {
+            background: #FEF2F2;
+            color: #991B1B;
+            border-left: 3px solid #EF4444;
+        }
+
+        /* Role selector */
+        .role-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .role-card {
+            border: 2px solid #E5E7EB;
+            border-radius: 12px;
+            padding: 14px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+            .role-card input[type="radio"] {
+                position: absolute;
+                opacity: 0;
+                width: 0;
+                height: 0;
+            }
+
+            .role-card:has(input:checked) {
+                border-color: #7C3AED;
+                background: #F5F3FF;
+            }
+
+        .role-card-icon {
+            font-size: 24px;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .role-card-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: #374151;
+        }
+
+        .role-card-sub {
+            font-size: 11px;
+            color: #9CA3AF;
+            margin-top: 2px;
+        }
+
+        .role-card:has(input:checked) .role-card-label {
+            color: #7C3AED;
+        }
+
+        /* ============================================================
+                   RESPONSIVE
+                ============================================================ */
+        @@media (max-width: 900px) {
+            .auth-panel {
+                display: none;
+            }
+
+            .auth-form-side {
+                padding: 32px 20px;
+            }
+        }
+
+        @@media (max-width: 480px) {
+            .auth-card {
+                padding: 28px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="auth-shell">
+
+        <!-- ============================================================
+             LEFT — BRAND PANEL
+        ============================================================ -->
+        <div class="auth-panel">
+            <div class="panel-blob"></div>
+
+            <!-- Logo -->
+            <div class="panel-logo">
+                <div class="panel-logo-icon">
+                    <i class="bi bi-calendar-check-fill" style="font-size:18px; color:#fff;"></i>
+                </div>
+                <div class="panel-logo-text">Bookify</div>
+            </div>
+
+            <!-- Center -->
+            <div class="panel-center">
+                <h2 class="panel-headline">
+                    Book smarter.<br />
+                    <span>Grow faster.</span>
+                </h2>
+                <p class="panel-sub">
+                    The all-in-one appointment booking platform
+                    for modern businesses and their customers.
+                </p>
+
+                <div class="panel-features">
+                    <div class="feature-pill">
+                        <div class="feature-pill-icon">
+                            <i class="bi bi-calendar-check" style="color:#fff;"></i>
+                        </div>
+                        <div>
+                            <div class="feature-pill-text">Real-time booking</div>
+                            <div class="feature-pill-sub">Live slot availability</div>
+                        </div>
+                    </div>
+                    <div class="feature-pill">
+                        <div class="feature-pill-icon">
+                            <i class="bi bi-bell-fill" style="color:#fff;"></i>
+                        </div>
+                        <div>
+                            <div class="feature-pill-text">Instant notifications</div>
+                            <div class="feature-pill-sub">Never miss an appointment</div>
+                        </div>
+                    </div>
+                    <div class="feature-pill">
+                        <div class="feature-pill-icon">
+                            <i class="bi bi-graph-up-arrow" style="color:#fff;"></i>
+                        </div>
+                        <div>
+                            <div class="feature-pill-text">Business analytics</div>
+                            <div class="feature-pill-sub">Track revenue and growth</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom -->
+            <div class="panel-bottom">
+                <p class="panel-tagline">© @DateTime.Now.Year Bookify. All rights reserved.</p>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             RIGHT — FORM SIDE
+        ============================================================ -->
+        <div class="auth-form-side">
+            <div class="auth-form-wrap">
+                @RenderBody()
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Password toggle
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon  = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'bi bi-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'bi bi-eye';
+            }
+        }
+
+        // Loading state on submit
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('form').forEach(function (form) {
+                form.addEventListener('submit', function () {
+                    const btn = form.querySelector('.btn-auth');
+                    if (btn) {
+                        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Please wait...';
+                        btn.disabled = true;
+                    }
+                });
+            });
+        });
+    </script>
+
+    @RenderSection("Scripts", required: false)
+
+</body>
+</html>

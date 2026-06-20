@@ -1,0 +1,461 @@
+﻿@model List<Bookify.Models.Notification>
+
+@{
+    ViewData["Title"] = "Notifications";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    int unread = Model.Count(n => !n.IsRead);
+    int total = Model.Count;
+}
+
+<!-- ============================================================
+     HEADER
+============================================================ -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h4 class="fw-bold mb-1" style="color:var(--text-main);">
+            Notifications
+            @if (unread > 0)
+            {
+                <span class="notif-header-badge">@unread new</span>
+            }
+        </h4>
+        <p class="mb-0" style="font-size:13px; color:var(--text-muted);">
+            Stay updated with your latest activity
+        </p>
+    </div>
+
+    @if (unread > 0)
+    {
+        <form asp-controller="Notification"
+              asp-action="MarkAllAsRead"
+              method="post">
+            <button type="submit" class="btn-mark-all">
+                <i class="bi bi-check-all me-2"></i>Mark All as Read
+            </button>
+        </form>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <!-- ============================================================
+         EMPTY STATE
+    ============================================================ -->
+    <div class="notif-empty">
+        <div class="notif-empty-icon">
+            <i class="bi bi-bell-slash"></i>
+        </div>
+        <h5 class="notif-empty-title">No notifications yet</h5>
+        <p class="notif-empty-sub">
+            You'll see updates about bookings, cancellations,
+            payments, and reviews here.
+        </p>
+    </div>
+}
+else
+{
+    <!-- ============================================================
+         STATS ROW
+    ============================================================ -->
+    <div class="notif-stats mb-4">
+        <div class="notif-stat">
+            <i class="bi bi-bell"></i>
+            <span><strong>@total</strong> total</span>
+        </div>
+        <div class="notif-stat-divider"></div>
+        <div class="notif-stat notif-stat-unread">
+            <i class="bi bi-circle-fill" style="font-size:8px;"></i>
+            <span><strong>@unread</strong> unread</span>
+        </div>
+        <div class="notif-stat-divider"></div>
+        <div class="notif-stat">
+            <i class="bi bi-check-circle"></i>
+            <span><strong>@(total - unread)</strong> read</span>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         NOTIFICATION LIST
+    ============================================================ -->
+    <div class="notif-list">
+
+        @foreach (var n in Model)
+        {
+            // Determine icon + color from message content
+            string icon = "bi-bell";
+            string color = "#7C3AED";
+            string bg = "#EDE9FE";
+
+            if (n.Message.Contains("cancel") || n.Message.Contains("❌"))
+            {
+                icon = "bi-x-circle-fill"; color = "#DC2626"; bg = "#FEF2F2";
+            }
+            else if (n.Message.Contains("complet") || n.Message.Contains("🎉"))
+            {
+                icon = "bi-check-circle-fill"; color = "#16A34A"; bg = "#F0FDF4";
+            }
+            else if (n.Message.Contains("payment") || n.Message.Contains("💳") || n.Message.Contains("💰"))
+            {
+                icon = "bi-credit-card-fill"; color = "#2563EB"; bg = "#EFF6FF";
+            }
+            else if (n.Message.Contains("review") || n.Message.Contains("⭐"))
+            {
+                icon = "bi-star-fill"; color = "#D97706"; bg = "#FFF7ED";
+            }
+            else if (n.Message.Contains("book") || n.Message.Contains("📅"))
+            {
+                icon = "bi-calendar-check-fill"; color = "#0891B2"; bg = "#ECFEFF";
+            }
+
+            <div class="notif-item @(!n.IsRead ? "notif-item-unread" : "")">
+
+                <!-- ICON -->
+                <div class="notif-icon" style="background:@bg; color:@color;">
+                    <i class="bi @icon"></i>
+                </div>
+
+                <!-- CONTENT -->
+                <div class="notif-content">
+                    <div class="notif-message">
+                        @if (!n.IsRead)
+                        {
+                            <span class="notif-dot"></span>
+                        }
+                        @n.Message
+                    </div>
+                    <div class="notif-time">
+                        <i class="bi bi-clock me-1"></i>
+                        @{
+                            var diff = DateTime.Now - n.CreatedAt;
+                            string timeAgo;
+
+                            if (diff.TotalMinutes < 1)
+                                timeAgo = "Just now";
+                            else if (diff.TotalMinutes < 60)
+                                timeAgo = $"{(int)diff.TotalMinutes}m ago";
+                            else if (diff.TotalHours < 24)
+                                timeAgo = $"{(int)diff.TotalHours}h ago";
+                            else if (diff.TotalDays < 7)
+                                timeAgo = $"{(int)diff.TotalDays}d ago";
+                            else
+                                timeAgo = n.CreatedAt.ToString("MMM d, yyyy");
+                        }
+                        @timeAgo · @n.CreatedAt.ToString("hh:mm tt")
+                    </div>
+                </div>
+
+                <!-- ACTIONS -->
+                <div class="notif-actions">
+                    @if (!n.IsRead)
+                    {
+                        <form asp-controller="Notification"
+                              asp-action="MarkAsRead"
+                              asp-route-id="@n.Id"
+                              method="post">
+                            <button type="submit"
+                                    class="notif-action-btn notif-btn-read"
+                                    title="Mark as read">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                        </form>
+                    }
+                    <form asp-controller="Notification"
+                          asp-action="Delete"
+                          asp-route-id="@n.Id"
+                          method="post"
+                          onsubmit="return confirm('Delete this notification?')">
+                        <button type="submit"
+                                class="notif-action-btn notif-btn-delete"
+                                title="Delete">
+                            <i class="bi bi-trash3"></i>
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        }
+
+    </div>
+}
+
+<style>
+    /* ============================================================
+           HEADER
+        ============================================================ */
+    .notif-header-badge {
+        display: inline-block;
+        background: #EF4444;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 10px;
+        vertical-align: middle;
+        margin-left: 8px;
+    }
+
+    .btn-mark-all {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 18px;
+        border-radius: 12px;
+        background: var(--surface, #fff);
+        border: 1.5px solid var(--border, #E5E7EB);
+        color: var(--text-main, #111827);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        transition: all 0.2s;
+    }
+
+        .btn-mark-all:hover {
+            background: #7C3AED;
+            border-color: #7C3AED;
+            color: #fff;
+        }
+
+    /* ============================================================
+           EMPTY STATE
+        ============================================================ */
+    .notif-empty {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 20px;
+        padding: 70px 30px;
+        text-align: center;
+    }
+
+    .notif-empty-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: var(--surface-2, #F8F9FC);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        color: var(--text-muted, #9CA3AF);
+        margin: 0 auto 20px;
+    }
+
+    .notif-empty-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-main, #111827);
+        margin-bottom: 8px;
+    }
+
+    .notif-empty-sub {
+        font-size: 14px;
+        color: var(--text-muted, #6B7280);
+        max-width: 320px;
+        margin: 0 auto;
+        line-height: 1.6;
+    }
+
+    /* ============================================================
+           STATS ROW
+        ============================================================ */
+    .notif-stats {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 20px;
+        padding: 10px 20px;
+        font-size: 13px;
+        color: var(--text-muted, #6B7280);
+    }
+
+    .notif-stat {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+        .notif-stat strong {
+            color: var(--text-main, #111827);
+        }
+
+    .notif-stat-unread {
+        color: #7C3AED;
+    }
+
+        .notif-stat-unread strong {
+            color: #7C3AED;
+        }
+
+        .notif-stat-unread i {
+            color: #7C3AED;
+        }
+
+    .notif-stat-divider {
+        width: 1px;
+        height: 16px;
+        background: var(--border, #E5E7EB);
+    }
+
+    /* ============================================================
+           NOTIFICATION LIST
+        ============================================================ */
+    .notif-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .notif-item {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #E5E7EB);
+        border-radius: 16px;
+        padding: 18px 20px;
+        transition: all 0.2s;
+    }
+
+        .notif-item:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+            transform: translateX(2px);
+        }
+
+    .notif-item-unread {
+        border-left: 3px solid #7C3AED;
+        background: #FDFCFF;
+    }
+
+    /* Icon */
+    .notif-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    /* Content */
+    .notif-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .notif-message {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-main, #111827);
+        margin-bottom: 4px;
+        line-height: 1.5;
+    }
+
+    .notif-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #7C3AED;
+        flex-shrink: 0;
+        margin-top: 5px;
+    }
+
+    .notif-time {
+        font-size: 12px;
+        color: var(--text-muted, #9CA3AF);
+        display: flex;
+        align-items: center;
+    }
+
+    /* Actions */
+    .notif-actions {
+        display: flex;
+        gap: 6px;
+        flex-shrink: 0;
+    }
+
+    .notif-action-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .notif-btn-read {
+        background: #ECFDF5;
+        color: #16A34A;
+    }
+
+        .notif-btn-read:hover {
+            background: #16A34A;
+            color: #fff;
+        }
+
+    .notif-btn-delete {
+        background: #FEF2F2;
+        color: #DC2626;
+    }
+
+        .notif-btn-delete:hover {
+            background: #DC2626;
+            color: #fff;
+        }
+
+    /* ============================================================
+           DARK MODE
+        ============================================================ */
+    body.dark-mode .notif-empty,
+    body.dark-mode .notif-stats,
+    body.dark-mode .notif-item {
+        background: #1E2435;
+        border-color: #2D3748;
+    }
+
+    body.dark-mode .notif-item-unread {
+        background: #1E1A2E;
+        border-left-color: #A78BFA;
+    }
+
+    body.dark-mode .btn-mark-all {
+        background: #1E2435;
+        border-color: #2D3748;
+        color: #F1F5F9;
+    }
+
+    body.dark-mode .notif-btn-read {
+        background: #064E3B;
+        color: #A7F3D0;
+    }
+
+    body.dark-mode .notif-btn-delete {
+        background: #7F1D1D;
+        color: #FCA5A5;
+    }
+
+    body.dark-mode .notif-stat-divider {
+        background: #2D3748;
+    }
+
+    @@media (max-width: 576px) {
+        .notif-item {
+            flex-wrap: wrap;
+        }
+
+        .notif-actions {
+            margin-left: auto;
+        }
+    }
+</style>

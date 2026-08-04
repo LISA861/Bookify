@@ -41,14 +41,6 @@ public partial class BookifyDbContext : DbContext
 
     public virtual DbSet<VwBusinessAppointment> VwBusinessAppointments { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-        if (!optionsBuilder.IsConfigured)
-        {
-            optionsBuilder.UseSqlServer("Server=DESKTOP-RFHC6TB\\MSSQLSERVER01;Database=BookifyDB;Trusted_Connection=True;TrustServerCertificate=True;");
-        }
-    }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Appointment>(entity =>
